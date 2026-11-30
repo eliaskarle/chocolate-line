@@ -1,0 +1,2110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Chocolate Line</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600;700&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #1d110b;
+    --panel: #352015;
+    --panel-2: #43291b;
+    --line: rgba(246, 234, 216, 0.12);
+    --cream: #f6ead8;
+    --muted: #c8b096;
+    --gold: #e2b551;
+    --gold-2: #f3d27e;
+    --ink-on-gold: #3b1c10;
+    --font-display: "Fraunces", Georgia, serif;
+    --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --board-w: min(100%, 820px, max(340px, calc((100svh - 150px) * 4 / 3)));
+  }
+  body.in-game .top { display: none; }
+  @media (pointer: coarse) { :root { --board-w: min(100%, 820px, max(320px, calc((100svh - 330px) * 4 / 3))); } }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100svh;
+    background: radial-gradient(1200px 640px at 50% -10%, #3c2317 0%, var(--bg) 62%) fixed, var(--bg);
+    color: var(--cream);
+    font-family: var(--font-body);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; }
+  :focus-visible { outline: 3px solid var(--gold-2); outline-offset: 2px; }
+
+  #snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+  .page { position: relative; z-index: 1; max-width: 1040px; margin: 0 auto; padding: 28px 16px 40px; }
+  .view[hidden], .overlay[hidden], .modal[hidden], [hidden] { display: none !important; }
+
+  /* ---------- header ---------- */
+  .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+  .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .brand .logo { height: 26px; width: auto; color: var(--cream); display: block; }
+  .brand .eyebrow { margin: 0; padding-left: 12px; border-left: 1px solid rgba(246, 234, 216, .25); line-height: 1.6; }
+  .eyebrow { font-size: .76rem; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); font-weight: 600; margin: 0 0 4px; }
+  h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(2.1rem, 5.4vw, 3.3rem); line-height: 1.04; margin: 0; letter-spacing: -.01em; }
+  .subtitle { color: var(--muted); margin: 8px 0 0; max-width: 54ch; }
+  .stats { display: flex; gap: 10px; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px 14px; min-width: 104px; }
+  .stat b { display: block; font-family: var(--font-display); font-size: 1.45rem; line-height: 1.15; }
+  .stat span { font-size: .74rem; color: var(--muted); }
+
+  .intro { background: rgba(53, 32, 21, .72); border: 1px solid var(--line); border-radius: 16px; padding: clamp(14px, 2.4vw, 22px); margin: 0 0 14px; }
+  .intro h2 { font-family: var(--font-display); font-size: 1.35rem; line-height: 1.2; margin: 0 0 6px; }
+  .intro-lead { margin: 0 0 14px; max-width: 78ch; }
+  .facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  @media (max-width: 900px) { .facts { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 480px) { .facts { grid-template-columns: 1fr; } }
+  .fact-card { background: rgba(0, 0, 0, .2); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+  .fact-card svg { display: block; width: 22px; height: 22px; color: var(--gold); margin-bottom: 6px; }
+  .fact-card h3 { margin: 0 0 4px; font-size: .92rem; font-weight: 600; line-height: 1.3; }
+  .fact-card p { margin: 0; font-size: .85rem; color: var(--muted); line-height: 1.45; }
+  .hint-card {
+    display: flex; gap: 10px; align-items: flex-start; margin: 12px 0 0; padding: 10px 14px; font-size: .9rem;
+    border: 1px dashed rgba(226, 181, 81, .55); border-radius: 12px; background: rgba(226, 181, 81, .08); color: var(--gold-2);
+  }
+  .hint-card svg { flex: none; width: 20px; height: 20px; margin-top: 1px; }
+  .controls { margin: 10px 0 0; font-size: .8rem; color: var(--muted); }
+
+  #status { margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; background: rgba(226, 181, 81, .1); border: 1px solid rgba(226, 181, 81, .35); color: var(--gold-2); font-weight: 500; font-size: .95rem; }
+
+  /* ---------- calendar ---------- */
+  .calendar-frame {
+    background: linear-gradient(#3d2419, #2b180f);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: clamp(12px, 2.6vw, 26px);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .06);
+  }
+  .calendar { display: grid; grid-template-columns: repeat(6, 1fr); gap: clamp(8px, 1.6vw, 14px); }
+  @media (max-width: 720px) { .calendar { grid-template-columns: repeat(4, 1fr); } }
+  @media (max-width: 400px) { .calendar { grid-template-columns: repeat(3, 1fr); } }
+
+  .door {
+    position: relative; aspect-ratio: 1; border: 0; padding: 0; border-radius: 12px;
+    background: transparent; color: var(--door-fg); cursor: pointer; perspective: 640px;
+  }
+  .door-inside {
+    position: absolute; inset: 0; border-radius: inherit; overflow: hidden;
+    background: radial-gradient(circle at 50% 42%, #55321f, #1c0f08 78%);
+    box-shadow: inset 0 0 0 2px rgba(226, 181, 81, .35), inset 0 6px 14px rgba(0, 0, 0, .5);
+    display: grid; place-items: center;
+  }
+  .door-inside svg { width: 74%; height: 74%; }
+  .door-face {
+    position: absolute; inset: 0; border-radius: inherit; background: var(--door-bg);
+    display: grid; place-items: center; transform-origin: left center;
+    transition: transform .55s cubic-bezier(.2, .75, .2, 1);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 -8px 14px rgba(0, 0, 0, .22), 0 6px 14px rgba(0, 0, 0, .35);
+  }
+  .door-face::before { content: ""; position: absolute; inset: 7px; border: 2px dashed rgba(255, 255, 255, .28); border-radius: 7px; }
+  .door-num { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.5rem, 4.4vw, 2.7rem); text-shadow: 0 2px 0 rgba(0, 0, 0, .25); }
+  .door .lock { position: absolute; right: 10px; bottom: 10px; width: 15px; height: 15px; opacity: .8; }
+  .door:not(.is-locked):not(.is-open):hover .door-face,
+  .door:not(.is-locked):not(.is-open):focus-visible .door-face { transform: rotateY(-18deg); }
+  .door.is-open { z-index: 1; }
+  .door.is-open .door-face { transform: rotateY(-74deg); }
+  .door.is-open:hover .door-face { transform: rotateY(-84deg); }
+  .door.is-locked { cursor: not-allowed; }
+  .door.is-locked .door-face { filter: saturate(.35) brightness(.6); }
+  .door.is-today::after {
+    content: ""; position: absolute; inset: -5px; border-radius: 16px; border: 2px solid var(--gold-2);
+    pointer-events: none; animation: glow 1.8s ease-in-out infinite;
+  }
+  .door.shake { animation: shake .42s; }
+  @keyframes glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(243, 210, 126, .55); } 50% { box-shadow: 0 0 18px 4px rgba(243, 210, 126, .35); } }
+  @keyframes shake { 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
+
+  .foot { margin-top: 22px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: .8rem; }
+  .link-btn { background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; padding: 4px; font-size: .8rem; }
+  .link-btn:hover { color: var(--cream); }
+
+  /* ---------- buttons ---------- */
+  .btn {
+    appearance: none; border: 1px solid var(--line); background: var(--panel-2); color: var(--cream);
+    font-weight: 600; font-size: .9rem; padding: 9px 16px; border-radius: 10px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; line-height: 1.2;
+  }
+  .btn:hover { background: #553424; }
+  .btn.primary { background: var(--gold); color: var(--ink-on-gold); border-color: transparent; }
+  .btn.primary:hover { background: var(--gold-2); }
+  .btn svg { width: 16px; height: 16px; }
+
+  /* ---------- game ---------- */
+  .game { display: grid; gap: 12px; justify-items: center; }
+  .hud { width: var(--board-w); display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; }
+  .hud-door { display: grid; gap: 2px; }
+  .hud-door b { font-family: var(--font-display); font-size: 1.5rem; line-height: 1; white-space: nowrap; }
+  .hud-door > span { color: var(--muted); font-size: .76rem; white-space: nowrap; }
+  .hud-beans { flex: 1 1 150px; display: grid; gap: 4px; font-size: .8rem; color: var(--muted); }
+  .hud-beans b { color: var(--cream); }
+  .progress { height: 12px; background: #22130b; border-radius: 99px; overflow: hidden; border: 1px solid var(--line); }
+  .progress i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #6b3c24, #b07450); border-radius: 99px; transition: width .2s; }
+  .progress i.full { background: linear-gradient(90deg, #c8932f, var(--gold-2)); }
+  .hud-num { display: grid; font-size: .72rem; color: var(--muted); min-width: 54px; }
+  .hud-num b { font-family: var(--font-display); font-size: 1.25rem; color: var(--cream); line-height: 1.1; }
+  .hud-actions { display: flex; gap: 8px; }
+  .hud-actions .btn { padding: 8px 12px; font-size: .82rem; }
+
+  .board-wrap {
+    position: relative; width: var(--board-w); aspect-ratio: 4 / 3;
+    border-radius: 16px; overflow: hidden; border: 6px solid #5d646e;
+    box-shadow: 0 0 0 2px #24140c, 0 20px 46px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(255, 255, 255, .1);
+    touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+  #board { display: block; width: 100%; height: 100%; }
+  .overlay {
+    position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 16px;
+    background: rgba(22, 11, 6, .66); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
+  }
+  .overlay .card { max-width: 440px; display: grid; gap: 10px; justify-items: center; }
+  .overlay h2 { font-family: var(--font-display); font-size: clamp(1.4rem, 3.6vw, 2rem); line-height: 1.15; margin: 0; }
+  .overlay p { margin: 0; color: var(--muted); }
+  .overlay p b { color: var(--cream); }
+  .overlay .hint { font-size: .8rem; }
+  .overlay .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
+  .toast {
+    position: absolute; top: 12px; left: 50%; transform: translate(-50%, -20px); opacity: 0;
+    background: var(--gold); color: var(--ink-on-gold); font-weight: 700; font-size: .9rem;
+    padding: 7px 16px; border-radius: 99px; box-shadow: 0 8px 20px rgba(0, 0, 0, .35); pointer-events: none; white-space: nowrap;
+  }
+  .toast.show { animation: toast 2.8s ease forwards; }
+  @keyframes toast { 0% { opacity: 0; transform: translate(-50%, -20px); } 10%, 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -10px); } }
+
+  .dpad { display: none; grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(2, 54px); gap: 8px; }
+  .dpad button { border: 1px solid var(--line); background: var(--panel-2); color: var(--cream); border-radius: 12px; display: grid; place-items: center; touch-action: manipulation; }
+  .dpad button:active { background: #6a412b; }
+  .dpad svg { width: 22px; height: 22px; }
+  .dpad [data-dir="up"] { grid-column: 2; grid-row: 1; }
+  .dpad [data-dir="left"] { grid-column: 1; grid-row: 2; }
+  .dpad [data-dir="down"] { grid-column: 2; grid-row: 2; }
+  .dpad [data-dir="right"] { grid-column: 3; grid-row: 2; }
+  @media (pointer: coarse) { .dpad { display: grid; } }
+
+  /* ---------- reveal modal ---------- */
+  .modal { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 16px; background: rgba(12, 6, 3, .74); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+  .modal-card {
+    width: min(780px, 100%); max-height: calc(100svh - 32px); overflow: auto;
+    background: linear-gradient(#3c2418, #29170e); border: 1px solid var(--line); border-radius: 22px;
+    padding: clamp(18px, 3.4vw, 30px); display: grid; grid-template-columns: 250px 1fr; gap: 26px; align-items: center;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .6);
+  }
+  @media (max-width: 620px) {
+    .modal-card { grid-template-columns: 1fr; gap: 18px; }
+    .reveal-box { width: min(220px, 70vw); margin: 0 auto; }
+  }
+  .reveal-box {
+    position: relative; aspect-ratio: 1; perspective: 900px; border-radius: 16px; overflow: hidden;
+    background: radial-gradient(circle at 50% 42%, #5c3722, #1c0f08 80%);
+    box-shadow: inset 0 0 0 3px rgba(226, 181, 81, .5), inset 0 10px 24px rgba(0, 0, 0, .5);
+  }
+  .reveal-art { position: absolute; inset: 10%; }
+  .reveal-art svg { width: 100%; height: 100%; animation: pop .7s .5s both cubic-bezier(.2, 1.4, .4, 1); }
+  @keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .flap {
+    position: absolute; top: 0; bottom: 0; width: 50%; background: var(--door-bg);
+    transition: transform 1s cubic-bezier(.3, .7, .2, 1) .15s;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 -8px 14px rgba(0, 0, 0, .2);
+  }
+  .flap::after { content: ""; position: absolute; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: var(--gold); box-shadow: 0 1px 2px rgba(0, 0, 0, .4); }
+  .flap.l { left: 0; transform-origin: left center; border-radius: 16px 0 0 16px; }
+  .flap.l::after { right: 10px; }
+  .flap.r { right: 0; transform-origin: right center; border-radius: 0 16px 16px 0; }
+  .flap.r::after { left: 10px; }
+  .reveal-box.open .flap.l { transform: rotateY(-112deg); }
+  .reveal-box.open .flap.r { transform: rotateY(112deg); }
+  .reveal-text h2 { font-family: var(--font-display); font-size: clamp(1.6rem, 4vw, 2.3rem); line-height: 1.1; margin: 2px 0 12px; }
+  .badge { display: inline-block; background: var(--gold); color: var(--ink-on-gold); font-weight: 700; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; padding: 3px 9px; border-radius: 99px; margin-bottom: 8px; }
+  .step-tag { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: .88rem; color: var(--muted); }
+  .step-tag strong { background: rgba(226, 181, 81, .14); border: 1px solid rgba(226, 181, 81, .4); color: var(--gold-2); padding: 3px 10px; border-radius: 99px; font-weight: 600; }
+  .fact { margin: 0 0 16px; font-size: 1rem; }
+  .reveal-scores { display: flex; gap: 18px; color: var(--muted); font-size: .9rem; margin-bottom: 18px; }
+  .reveal-scores b { color: var(--cream); font-family: var(--font-display); font-size: 1.15rem; margin-left: 4px; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  /* ---------- festive extras ---------- */
+  .calendar-frame { position: relative; padding-top: clamp(30px, 4vw, 40px); }
+  .garland { position: absolute; left: 14px; right: 14px; top: -6px; height: 30px; pointer-events: none; }
+  .garland svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .bulb {
+    position: absolute; width: 9px; height: 13px; margin-left: -4.5px; border-radius: 50% 50% 50% 50% / 58% 58% 42% 42%;
+    background: var(--c); box-shadow: 0 0 10px 2px var(--c); animation: twinkle 1.7s ease-in-out infinite alternate;
+  }
+  .bulb::before { content: ""; position: absolute; left: 1.5px; top: -4px; width: 6px; height: 5px; border-radius: 2px; background: #1f4a2e; }
+  @keyframes twinkle { from { opacity: .35; box-shadow: 0 0 2px 0 var(--c); } to { opacity: 1; box-shadow: 0 0 12px 3px var(--c); } }
+  .door.just-opened .door-face { transition-duration: 1.3s; }
+
+  .reveal-rays {
+    position: absolute; inset: -40%; opacity: 0; transition: opacity .8s .5s;
+    background: repeating-conic-gradient(from 0deg, rgba(243, 210, 126, .2) 0deg 9deg, transparent 9deg 30deg);
+    -webkit-mask-image: radial-gradient(circle, #000 18%, transparent 62%); mask-image: radial-gradient(circle, #000 18%, transparent 62%);
+    animation: spin 22s linear infinite;
+  }
+  .reveal-box.open .reveal-rays { opacity: 1; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 30; }
+
+  .chlaus-card { grid-template-columns: 210px 1fr; }
+  .chlaus-art svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 10px 20px rgba(0, 0, 0, .45)); }
+  .chlaus-art .brow { animation: brow 2.6s ease-in-out infinite; }
+  @keyframes brow { 0%, 55%, 100% { transform: translateY(0); } 65%, 85% { transform: translateY(-4px); } }
+  .book {
+    background: linear-gradient(160deg, #f8ebc8, #ead39c); color: #4a2716; border-radius: 6px 14px 14px 6px;
+    padding: clamp(16px, 3vw, 24px); box-shadow: inset 8px 0 0 #c8932f, inset 10px 0 12px rgba(0, 0, 0, .15), 0 10px 26px rgba(0, 0, 0, .4);
+  }
+  .book .eyebrow { color: #9a6a1c; }
+  .book h2 { font-family: var(--font-display); font-size: clamp(1.3rem, 3vw, 1.7rem); margin: 2px 0 10px; line-height: 1.15; }
+  .book-lines { list-style: none; margin: 0 0 14px; padding: 0; font-family: "Caveat", cursive; font-size: 1.32rem; line-height: 1.25; }
+  .book-lines li { margin-bottom: 8px; opacity: 0; animation: write .5s ease forwards; }
+  .book-lines li.verdict { font-weight: 700; color: #8a2328; }
+  @keyframes write { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+  .verse { border-top: 1px dashed rgba(74, 39, 22, .35); padding-top: 10px; margin-bottom: 14px; animation: write .6s ease; }
+  .verse-text { font-family: "Caveat", cursive; font-size: 1.5rem; line-height: 1.2; margin: 0 0 6px; color: #7a1f22; }
+  .verse-en { margin: 0; font-size: .82rem; color: #6b4a2c; font-style: italic; }
+  @media (max-width: 620px) {
+    .chlaus-card { grid-template-columns: 1fr; }
+    .chlaus-card .chlaus-art { width: 130px; margin: 0 auto; }
+  }
+
+  .report-card { grid-template-columns: 1fr; width: min(860px, 100%); gap: 14px; }
+  .report-card h2 { font-family: var(--font-display); font-size: clamp(1.5rem, 3.6vw, 2.2rem); margin: 0; line-height: 1.1; }
+  .report-card .brand { margin: 0; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  @media (max-width: 720px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  .kpi { background: rgba(0, 0, 0, .22); border: 1px solid var(--line); border-radius: 12px; padding: 12px; opacity: 0; animation: write .5s ease forwards; }
+  .kpi span { display: block; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .kpi b { display: block; font-family: var(--font-display); font-size: 1.6rem; line-height: 1.2; color: var(--gold-2); margin: 2px 0 4px; }
+  .kpi b.text { font-size: 1.15rem; line-height: 1.35; }
+  .kpi p { margin: 0; font-size: .82rem; color: var(--cream); line-height: 1.35; }
+  .sign { margin: 4px 0 0; font-family: "Caveat", cursive; font-size: 1.5rem; color: var(--gold-2); line-height: 1.2; }
+  .sign span { font-family: var(--font-body); font-size: .8rem; color: var(--muted); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<div class="page">
+  <header class="top">
+    <div>
+      <div class="brand">
+        <svg class="logo" viewBox="84 84 460 90" role="img" aria-label="Bühler"><g fill="currentColor"><polygon points="283.1,129.5 285.9,109.2 276.4,109.2 273.6,129.5"/><path d="M172.4,99.1L539.8,99l1.8-13.2H133.9c-27.4,0-48.1,19-48.1,42.4s20.7,42.4,48.1,42.4h26.3l1.4-10.2c-15-2.1-26.2-18-23.9-34.2C139.9,110.8,154,99.1,172.4,99.1z"/><path d="M520.4,109.2h-27.6l-8.6,61.4h15.9l2.8-20.3h5.6l10,20.3h17.8l-11.3-22c7.9-2.8,13.5-9.2,14.8-18.5C541.7,116.7,533.6,109.2,520.4,109.2z M524.1,130.1c-0.7,4.5-3.700,7.4-9.4,7.4h-10l2.1-14.8h10C522.5,122.7,524.7,125.6,524.1,130.1z"/><polygon points="403.5,109.2 387.4,109.2 378.8,170.6 420,170.6 421.9,156.7 396.8,156.7"/><polygon points="427.3,170.6 471.2,170.6 473.1,156.7 445,156.7 446.5,146.1 472.2,146.1 474.1,132.6 448.4,132.6 449.8,123 477.9,123 479.8,109.2 435.9,109.2"/><path d="M221.1,109.2h-26.3l-8.6,61.4h28.2c12.8,0,21.2-6.1,22.8-17.2c1-6.9-2.4-12.6-8-14.5c4.8-1.6,9.1-6.4,10.1-13C240.8,114.9,233.9,109.2,221.1,109.2z M222,151.5c-0.5,3.5-3.4,5.9-7.9,5.900h-10.8l1.7-11.9h10.8C220.3,145.5,222.5,147.8,222,151.5z M223.9,127.9c-0.5,3.8-3.3,5.6-8,5.6h-9.2l1.6-11.1h9.2C222.2,122.4,224.4,124.1,223.9,127.9z"/><polygon points="355,132.5 333.7,132.5 337,109.2 320.9,109.2 312.3,170.6 328.4,170.6 331.8,146.3 353.1,146.3 349.7,170.6 365.8,170.6 374.4,109.2 358.3,109.2"/><path d="M287,144.1c-1.2,8.7-5.9,13.2-12.5,13.2c-6.7,0-10.2-4.5-9-13.2l4.9-34.9h-16l-5.1,36.3c-2.4,16.9,6.9,26.1,23.1,26.1s28-9.2,30.4-26l5.1-36.4h-16L287,144.1z"/></g></svg>
+        <p class="eyebrow" id="year-label">Advent calendar</p>
+      </div>
+      <h1>The Chocolate Line</h1>
+      <p class="subtitle">24 doors, one chocolate snake. Behind every door waits a treat that Bühler technology helps make, from the raw cocoa bean to the finished praline.</p>
+    </div>
+    <div class="stats" aria-live="polite">
+      <div class="stat"><b id="stat-open">0/24</b><span>doors opened</span></div>
+      <div class="stat"><b id="stat-score">0</b><span>total best score</span></div>
+    </div>
+  </header>
+
+  <!-- Calendar -->
+  <section class="view" id="calendar-view">
+    <section class="intro" aria-labelledby="intro-title">
+      <h2 id="intro-title">How the game works</h2>
+      <p class="intro-lead">Every door is a small snake level in a Bühler factory hall. Steer the chocolate snake, collect cocoa beans until the door appears on the floor, then drive into it to open it. All 24 doors can be played in any order.</p>
+      <div class="facts">
+        <div class="fact-card">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 1 1 16 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 17l4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.6" fill="currentColor"/></svg>
+          <h3>A little harder with every door</h3>
+          <p>The snake gets slightly faster from door to door and with every bean. Door 1 needs 6 beans, door 24 needs 9.</p>
+        </div>
+        <div class="fact-card">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M4 20v-9l5 3v-3l5 3V5h4v15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+          <h3>A new hall every three doors</h3>
+          <p>From door 4 on, machines block the way: silos, conveyor belts, roller mills and finally the full factory. Hitting a machine, the hall wall or your own tail ends the run.</p>
+        </div>
+        <div class="fact-card">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10h18M12 10v10M12 10c-2-4.5-6.5-4.5-6.5-2S10 10 12 10zm0 0c2-4.5 6.5-4.5 6.5-2S14 10 12 10z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+          <h3>A treat and a fact behind every door</h3>
+          <p>Each door hides a chocolate treat and the Bühler process step behind it. Together they follow the line from the raw cocoa bean (door 1) to the finished Christmas box (door 24).</p>
+        </div>
+        <div class="fact-card">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+          <h3>Points</h3>
+          <p>Bean +10, golden bonus item +30 (grab it before it fades), opened door +100. Your best score for every door is saved.</p>
+        </div>
+      </div>
+      <p class="hint-card">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5v.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.2" fill="currentColor"/></svg>
+        <span><b>Two doors are a little different.</b> Behind door 6, someone with a long white beard and a golden book drops by the factory. And the Christmas Eve night shift behind door 24 ends with a bang.</span>
+      </p>
+      <p class="controls">Controls: arrow keys or WASD to steer, Space to pause. On phones, swipe on the board or use the arrow buttons.</p>
+    </section>
+    <p id="status" role="status"></p>
+    <div class="calendar-frame">
+      <div class="garland" id="garland" aria-hidden="true"></div>
+      <div class="calendar" id="calendar"></div>
+    </div>
+    <div class="foot">
+      <span>Unofficial fun project. Facts based on public Bühler information.</span>
+      <button class="link-btn" id="reset-btn" type="button">Reset progress</button>
+    </div>
+  </section>
+
+  <!-- Game -->
+  <section class="view game" id="game-view" hidden>
+    <div class="hud">
+      <div class="hud-door"><b>Door <span id="hud-day" style="font: inherit; color: inherit;">1</span></b><span id="hud-hall">Open floor</span></div>
+      <div class="hud-beans">
+        <span>Cocoa beans <b id="hud-beans">0 / 6</b></span>
+        <div class="progress"><i id="hud-bar"></i></div>
+      </div>
+      <div class="hud-num"><span>Score</span><b id="hud-score">0</b></div>
+      <div class="hud-num"><span>Best</span><b id="hud-best">0</b></div>
+      <div class="hud-actions">
+        <button class="btn" id="btn-pause" type="button">Pause</button>
+        <button class="btn" id="btn-sound" type="button">Sound on</button>
+        <button class="btn" id="btn-back" type="button">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Calendar
+        </button>
+      </div>
+    </div>
+    <div class="board-wrap" id="board-wrap">
+      <canvas id="board" aria-label="Game board"></canvas>
+      <div class="toast" id="toast" aria-live="polite"></div>
+      <div class="overlay" id="overlay"></div>
+    </div>
+    <div class="dpad" id="dpad" aria-label="Direction controls">
+      <button type="button" data-dir="up" aria-label="Up"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button type="button" data-dir="left" aria-label="Left"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button type="button" data-dir="down" aria-label="Down"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button type="button" data-dir="right" aria-label="Right"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+  </section>
+</div>
+
+<!-- Reveal -->
+<div class="modal" id="reveal" role="dialog" aria-modal="true" aria-labelledby="reveal-title" hidden>
+  <div class="modal-card">
+    <div class="reveal-box" id="reveal-box">
+      <div class="reveal-rays"></div>
+      <div class="reveal-art" id="reveal-art"></div>
+      <div class="flap l"></div>
+      <div class="flap r"></div>
+    </div>
+    <div class="reveal-text">
+      <span class="badge" id="reveal-badge">Door opened</span>
+      <p class="eyebrow" id="reveal-eyebrow">Door 1</p>
+      <h2 id="reveal-title">Treat</h2>
+      <p class="step-tag">On the line: <strong id="reveal-step">Step</strong></p>
+      <p class="fact" id="reveal-fact"></p>
+      <div class="reveal-scores" id="reveal-scores"></div>
+      <div class="actions">
+        <button class="btn primary" id="reveal-close" type="button">Back to calendar</button>
+        <button class="btn" id="reveal-replay" type="button">Play again for a high score</button>
+        <button class="btn" id="reveal-report" type="button" hidden>Annual report</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Easter egg, door 6: Samichlaus reads from his golden book -->
+<div class="modal" id="chlaus" role="dialog" aria-modal="true" aria-labelledby="chlaus-title" hidden>
+  <div class="modal-card chlaus-card">
+    <div class="chlaus-art" id="chlaus-art"></div>
+    <div class="book">
+      <p class="eyebrow">December 6 &middot; A visitor in the factory</p>
+      <h2 id="chlaus-title">Samichlaus opens his golden book</h2>
+      <ul class="book-lines" id="chlaus-lines"></ul>
+      <div class="verse" id="chlaus-verse" hidden>
+        <p class="verse-text">Samichlaus, du liebe Maa,<br>lueg mi bitte fründlich aa.<br>Ha Kakaobohne gsammlet, gross und chlii,<br>drum muess de Grittibänz für mich sii!</p>
+        <p class="verse-en">"Samichlaus, dear old man, please look at me kindly. I collected cocoa beans, big and small, so the Grittibänz must be for me!"</p>
+      </div>
+      <div class="actions"><button class="btn primary" id="chlaus-next" type="button">Recite your verse</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- Easter egg, door 24: the year-end report of the chocolate line -->
+<div class="modal" id="report" role="dialog" aria-modal="true" aria-labelledby="report-title" hidden>
+  <div class="modal-card report-card">
+    <div class="brand" id="report-brand"><p class="eyebrow" id="report-year">Annual report</p></div>
+    <h2 id="report-title">The Chocolate Line: a year in numbers</h2>
+    <div class="kpis" id="report-kpis"></div>
+    <p class="sign">Merry Christmas from the whole line!<br><span>Signed, the board of directors (one chocolate snake, three reindeer and Schmutzli as secretary).</span></p>
+    <div class="actions"><button class="btn primary" id="report-next" type="button">Open your Christmas box</button></div>
+  </div>
+</div>
+
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+
+  // ======================================================================
+  // Config
+  // ======================================================================
+  const COLS = 24, ROWS = 18, CELL = 32;
+  const W = COLS * CELL, H = ROWS * CELL;
+  const START = { x: 5, y: 9 };
+  const STORE_KEY = 'chocolateLine.v1';
+
+  // Shuffled like a real advent calendar, so finding today's door is part of the fun.
+  const DOOR_ORDER = [13, 4, 21, 8, 1, 17, 10, 24, 6, 15, 2, 19, 11, 22, 5, 9, 16, 3, 20, 12, 7, 23, 14, 18];
+  // Five colours so that neighbours differ for 3, 4 and 6 columns alike.
+  const DOOR_COLORS = [
+    ['#a8262b', '#f3d27e'],
+    ['#24563a', '#f3d27e'],
+    ['#7d4b2e', '#f6ead8'],
+    ['#3b2014', '#e2b551'],
+    ['#efe0c6', '#8a2328'],
+  ];
+  const GOLD_DOOR = ['linear-gradient(135deg, #f3d27e, #c8932f)', '#5a1414'];
+
+  // The treats follow the chocolate process from raw bean (door 1) to the finished box (door 24).
+  const TREATS = [
+    { name: 'Roasted Cocoa Nibs', step: 'Roasting & winnowing', art: 'nibs',
+      fact: "Every chocolate starts as a cocoa bean. Roasters such as Bühler's Barth RoaStar roast the beans continuously, then the shells are cracked off and only the crunchy nibs remain." },
+    { name: 'Pure Cocoa Mass', step: 'Grinding', art: 'mass',
+      fact: 'Grinding the nibs creates so much warmth that their cocoa butter melts and they turn into a liquid called cocoa liquor. Despite the name, there is no alcohol in it.' },
+    { name: 'Hot Cocoa', step: 'Pressing & milling', art: 'mug',
+      fact: 'Pressing cocoa liquor splits it into golden cocoa butter and a solid press cake. Milled into a fine powder, the press cake becomes the cocoa in your mug.' },
+    { name: 'Milk Chocolate Bar', step: 'Dosing & mixing', art: 'barMilk',
+      fact: "Sugar, milk powder, cocoa mass and cocoa butter are weighed and kneaded into a paste. Bühler's DoMiReCo process (dosing, mixing, refining, conching) has set the benchmark for making chocolate mass." },
+    { name: 'Dark Chocolate 70%', step: 'Five-roll refining', art: 'barDark',
+      fact: 'Steel rollers grind the chocolate paste down to particles of around 20 micrometres, too small for your tongue to feel. Bühler does this final grinding on five-roll refiners, and that is where the silky melt comes from.' },
+    { name: 'Grittibänz with Chocolate Chips', step: 'Flour milling', art: 'gritti',
+      fact: "December 6 is Samichlaus day in Switzerland, and that means Grittibänz. Grain milling is Bühler's largest business area, and the company has been at home in Uzwil since 1860." },
+    { name: 'Chocolate Truffle', step: 'Conching', art: 'truffle',
+      fact: 'In the conche, warm chocolate is kneaded and stirred for hours. This develops the flavour and drives off unwanted volatile acids and moisture, so the chocolate tastes rounder.' },
+    { name: 'Gianduja Praline', step: 'Nut roasting', art: 'gianduja',
+      fact: "Gianduja blends chocolate with finely ground roasted hazelnuts, an idea from Turin at a time when cocoa was scarce. Bühler's nut lines cover everything from cleaning and sorting to hot-air roasting and grinding." },
+    { name: 'Chocolate Chips', step: 'Depositing', art: 'chips',
+      fact: 'Chips are deposited as tiny drops onto a cooling belt, where they set within minutes. Every drop needs exactly the same weight, thousands of times in a row.' },
+    { name: 'Choco Flakes', step: 'Cereal processing', art: 'cereal',
+      fact: 'Bühler is one of the market leaders for breakfast cereal lines, from cooking and flaking the grain to toasting and coating the flakes.' },
+    { name: 'Chocolate Wafer', step: 'Wafer baking', art: 'wafer',
+      fact: 'Wafer sheets are baked between hot iron plates, then layered with cream and cut. Since 2018, the Austrian wafer and biscuit specialist Haas has been part of the Bühler Group.' },
+    { name: 'Double Chocolate Cookie', step: 'Biscuit baking', art: 'cookie',
+      fact: 'On industrial biscuit lines, the dough is formed into pieces and baked while it travels through tunnel ovens that can be dozens of metres long.' },
+    { name: 'Chocolate Coins', step: 'Moulding', art: 'coin',
+      fact: 'Moulding lines fill tempered chocolate into moulds with precise weight control, shake out the air bubbles and cool it down. Then the coins get their gold foil.' },
+    { name: 'Filled Pralines', step: 'Shell forming', art: 'pralines',
+      fact: 'A filled praline starts as a thin chocolate shell. It gets its filling and is then sealed with a chocolate bottom. Bühler moulding lines handle filled and solid products, from tablets to pralines.' },
+    { name: 'White Chocolate Star', step: 'Cocoa butter', art: 'whiteStar',
+      fact: 'White chocolate contains cocoa butter but no cocoa solids, which is why it is ivory instead of brown. The cocoa butter comes from pressing cocoa liquor, remember door 3?' },
+    { name: 'Chocolate Almonds', step: 'Optical sorting', art: 'almonds',
+      fact: "Before they are roasted and coated, almonds pass optical sorters such as Bühler's SORTEX. Cameras inspect every single nut, and a precise puff of air blows out the bad ones." },
+    { name: 'Crispy Rice Bar', step: 'Rice processing', art: 'ricebar',
+      fact: 'Bühler also builds rice lines that clean, hull, whiten and sort rice. Puffed into crispies and bound with chocolate, it turns into a crunchy bar.' },
+    { name: 'Cocoa Tagliatelle', step: 'Pasta extrusion', art: 'pasta',
+      fact: 'Yes, chocolate pasta exists. Pasta dough is mixed and pressed through a die, and Bühler is one of the market leaders for pasta lines. Add cocoa to the dough and dessert is served.' },
+    { name: 'Chocolate Hazelnut Spread', step: 'Ball milling', art: 'jar',
+      fact: "Spreads and fillings are ground wet in ball mills, where countless small steel balls crush sugar and nuts until smooth. Bühler's ball mills for this job are called Nova and SmartChoc." },
+    { name: 'Chocolate Coffee Beans', step: 'Coffee roasting', art: 'coffee',
+      fact: 'Bühler machines roast and grind coffee too. Roasted beans dipped in dark chocolate are the right fuel for the last stretch before Christmas.' },
+    { name: 'Chocolate Christmas Tree', step: 'Hollow figures', art: 'tree',
+      fact: 'Hollow figures are made in closed two-part moulds that spin in several directions, so the chocolate coats the inside evenly while it cools.' },
+    { name: 'Golden Chocolate Bell', step: 'Tempering', art: 'bell',
+      fact: "Chocolate only snaps and shines when its cocoa butter forms the right crystals. Bühler's seed pre-crystallization brings those crystals in just before moulding." },
+    { name: 'Basler Brunsli', step: 'Swiss Christmas baking', art: 'brunsli',
+      fact: 'Brunsli are made from chocolate, ground almonds, sugar and egg white, with no flour at all. A Swiss Christmas classic, one day before the big evening.' },
+    { name: 'The Christmas Box', step: 'From bean to box', art: 'box',
+      fact: 'You followed the whole line: roasting, grinding, refining, conching, tempering and moulding. Bühler calls itself the number one supplier to the cocoa and chocolate industry. Merry Christmas!' },
+  ];
+
+  // Walls are factory machines. Every 3 days a new hall layout; the start lane is cleared later.
+  const LAYOUTS = [
+    { name: 'Open floor', build: () => {} },
+    { name: 'Silo hall', build: (r) => { r(5, 3, 2, 2); r(17, 3, 2, 2); r(5, 13, 2, 2); r(17, 13, 2, 2); } },
+    { name: 'Conveyor belts', build: (r) => { r(5, 4, 14, 1); r(5, 13, 14, 1); } },
+    { name: 'Roller mill', build: (r) => { r(8, 2, 1, 5); r(8, 11, 1, 5); r(15, 2, 1, 5); r(15, 11, 1, 5); } },
+    { name: 'Mixing room', build: (r) => {
+      r(8, 4, 4, 1); r(8, 4, 1, 3); r(13, 4, 4, 1); r(16, 4, 1, 3);
+      r(8, 13, 4, 1); r(8, 11, 1, 3); r(13, 13, 4, 1); r(16, 11, 1, 3);
+    } },
+    { name: 'Production hall', build: (r) => { r(3, 5, 7, 1); r(14, 5, 7, 1); r(3, 12, 7, 1); r(14, 12, 7, 1); r(14, 8, 2, 2); } },
+    { name: 'Pipework', build: (r) => { r(6, 0, 1, 6); r(6, 12, 1, 6); r(12, 3, 1, 4); r(12, 11, 1, 4); r(18, 0, 1, 6); r(18, 12, 1, 6); } },
+    { name: 'The full factory', build: (r) => {
+      // Wide 4-cell gates into the ring keep the final doors forgiving.
+      r(3, 3, 7, 1); r(14, 3, 7, 1); r(3, 14, 7, 1); r(14, 14, 7, 1);
+      r(3, 3, 1, 4); r(3, 11, 1, 4); r(20, 3, 1, 4); r(20, 11, 1, 4); r(14, 8, 2, 2);
+    } },
+  ];
+
+  function levelConfig(day) {
+    // Deliberately gentle curve so that door 24 stays easy enough to demo.
+    return {
+      target: 6 + Math.floor((day - 1) / 6),            // 6 beans on day 1, 9 on day 24
+      tick: Math.round(150 - (day - 1) * 0.9),           // ms per step: 150 on day 1, 129 on day 24
+      layout: LAYOUTS[Math.min(LAYOUTS.length - 1, Math.floor((day - 1) / 3))],
+    };
+  }
+
+  // ======================================================================
+  // Persistence (best effort: the game works without storage)
+  // ======================================================================
+  // Lifetime stats feed the easter eggs (Samichlaus' golden book, the annual report on door 24).
+  const emptyStats = () => ({ beans: 0, steps: 0, crashes: 0, selfBites: 0, bonuses: 0, sites: {} });
+  function loadProgress() {
+    try {
+      const p = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+      if (p) return { opened: p.opened || {}, best: p.best || {}, muted: !!p.muted, stats: { ...emptyStats(), ...(p.stats || {}) } };
+    } catch (e) { /* storage blocked */ }
+    return { opened: {}, best: {}, muted: false, stats: emptyStats() };
+  }
+  function saveProgress() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(progress)); } catch (e) { /* storage blocked */ }
+  }
+  let progress = loadProgress();
+
+  // ======================================================================
+  // Dates
+  // ======================================================================
+  // Set to true to unlock one door per December day like a real advent calendar.
+  const DATE_LOCK = false;
+  const PREVIEW = new URLSearchParams(location.search).has('preview');
+  function unlockedUpTo() {
+    if (!DATE_LOCK || PREVIEW) return 24;
+    const now = new Date();
+    return now.getMonth() === 11 ? Math.min(24, now.getDate()) : 0;
+  }
+  function todayDoor() {
+    const now = new Date();
+    return now.getMonth() === 11 && now.getDate() <= 24 ? now.getDate() : 0;
+  }
+
+  // ======================================================================
+  // Treat illustrations (SVG, viewBox 0 0 100 100)
+  // ======================================================================
+  const P = {
+    milk: '#8a5634', milkHi: '#a8714a', milkLo: '#5f3820',
+    dark: '#4a2716', darkHi: '#6b3c24', darkLo: '#2e170c',
+    white: '#f4e7d0', whiteLo: '#d9c4a2',
+    gold: '#e2b551', goldHi: '#f3d27e', goldLo: '#b8892e',
+    red: '#b3302c', redLo: '#7f1f1c', green: '#2e6b43', greenLo: '#1f4a2e',
+    dough: '#d8a066', doughLo: '#b57d45', nut: '#9a5b2c', nutHi: '#c07a42',
+  };
+  const shadow = (cy = 85, rx = 36) => `<ellipse cx="50" cy="${cy}" rx="${rx}" ry="5" fill="#000" opacity=".22"/>`;
+
+  function seeded(seed) {
+    return () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  }
+  function dots(seed, n, cx, cy, r, color, size) {
+    const R = seeded(seed);
+    let s = '';
+    for (let i = 0; i < n; i++) {
+      const a = R() * Math.PI * 2, d = Math.sqrt(R()) * r;
+      s += `<circle cx="${(cx + Math.cos(a) * d).toFixed(1)}" cy="${(cy + Math.sin(a) * d).toFixed(1)}" r="${(size * (0.6 + R() * 0.6)).toFixed(2)}" fill="${color}"/>`;
+    }
+    return s;
+  }
+  function starPoints(cx, cy, R, r) {
+    const pts = [];
+    for (let i = 0; i < 10; i++) {
+      const rad = i % 2 ? r : R, a = -Math.PI / 2 + i * Math.PI / 5;
+      pts.push(`${(cx + Math.cos(a) * rad).toFixed(1)},${(cy + Math.sin(a) * rad).toFixed(1)}`);
+    }
+    return pts.join(' ');
+  }
+  function bar(face, hi, lo, wrap, wrapLo) {
+    let pieces = '';
+    for (let row = 0; row < 4; row++) {
+      for (let col = 0; col < 3; col++) {
+        const x = 25 + col * 17.3, y = 17 + row * 16.5;
+        pieces += `<rect x="${x}" y="${y}" width="15" height="14.5" rx="2" fill="${face}"/><rect x="${x + 2}" y="${y + 2}" width="11" height="4" rx="1.5" fill="${hi}" opacity=".55"/>`;
+      }
+    }
+    return `${shadow(88, 30)}<g transform="rotate(-10 50 50)"><rect x="22" y="14" width="56" height="72" rx="4" fill="${lo}"/>${pieces}<rect x="19" y="58" width="62" height="31" rx="3" fill="${wrap}"/><rect x="19" y="56" width="62" height="5" fill="${P.gold}"/><rect x="19" y="80" width="62" height="3" fill="${wrapLo}" opacity=".6"/></g>`;
+  }
+  function kiss(x, y, s, fill) {
+    return `<path d="M${x} ${y - 12 * s} C${x + 3 * s} ${y - 5 * s} ${x + 11 * s} ${y - s} ${x + 11 * s} ${y + 5 * s} Q${x} ${y + 11 * s} ${x - 11 * s} ${y + 5 * s} C${x - 11 * s} ${y - s} ${x - 3 * s} ${y - 5 * s} ${x} ${y - 12 * s}Z" fill="${fill}" stroke="${P.darkLo}" stroke-width="1"/><path d="M${x - 2 * s} ${y - 6 * s} Q${x - 6 * s} ${y} ${x - 7 * s} ${y + 3 * s}" stroke="${P.milkHi}" stroke-width="${2 * s}" fill="none" stroke-linecap="round" opacity=".6"/>`;
+  }
+
+  const ART = {
+    nibs: () => {
+      const shards = [
+        ['M18 64 L30 52 L42 60 L37 74 L22 75Z', P.milkLo], ['M44 42 L58 35 L66 49 L53 58 L42 52Z', P.darkHi],
+        ['M58 66 L73 57 L83 69 L73 82 L58 78Z', P.dark], ['M28 30 L40 25 L45 36 L34 41Z', P.darkHi],
+        ['M66 24 L78 29 L76 41 L64 38Z', P.milkLo], ['M38 80 L50 71 L57 82 L47 89Z', P.darkHi],
+        ['M14 42 L24 38 L27 48 L17 51Z', P.dark],
+      ];
+      return shadow(88, 38) + shards.map(([d, f]) => `<path d="${d}" fill="${f}" stroke="${P.darkLo}" stroke-width="1.5" stroke-linejoin="round"/>`).join('')
+        + `<path d="M30 52 L42 60 L36 61Z M58 35 L66 49 L60 46Z M73 57 L83 69 L77 67Z M40 25 L45 36 L41 33Z" fill="${P.milkHi}" opacity=".7"/>`;
+    },
+    mass: () => `<ellipse cx="50" cy="80" rx="36" ry="10" fill="${P.darkLo}"/><ellipse cx="50" cy="78" rx="32" ry="8" fill="${P.dark}"/><ellipse cx="38" cy="76" rx="9" ry="2" fill="${P.darkHi}"/>`
+      + `<path d="M50 12 C58 28 68 40 68 52 A18 18 0 0 1 32 52 C32 40 42 28 50 12Z" fill="${P.dark}" stroke="${P.darkLo}" stroke-width="2"/>`
+      + `<path d="M42 50 C42 43 45 37 48 32" stroke="${P.milkHi}" stroke-width="4" stroke-linecap="round" fill="none" opacity=".8"/>`,
+    mug: () => `<g fill="none" stroke="${P.whiteLo}" stroke-width="3" stroke-linecap="round" opacity=".75"><path d="M38 28 c-5 -6 5 -9 0 -16"/><path d="M50 26 c-5 -6 5 -9 0 -16"/><path d="M62 28 c-5 -6 5 -9 0 -16"/></g>`
+      + shadow(87, 30)
+      + `<path d="M72 46 h5 a11 11 0 0 1 0 22 h-5" fill="none" stroke="${P.redLo}" stroke-width="7"/>`
+      + `<path d="M24 38 h50 v32 a14 14 0 0 1 -14 14 h-22 a14 14 0 0 1 -14 -14z" fill="${P.red}"/>`
+      + `<ellipse cx="49" cy="38" rx="25" ry="6" fill="${P.milkLo}"/><ellipse cx="44" cy="37" rx="10" ry="2.5" fill="${P.milk}"/>`
+      + `<path d="M24 56 h50" stroke="${P.white}" stroke-width="5"/><path d="M24 64 h50" stroke="${P.white}" stroke-width="2" opacity=".7"/>`,
+    barMilk: () => bar(P.milk, P.milkHi, P.milkLo, P.red, P.redLo),
+    barDark: () => bar(P.dark, P.darkHi, P.darkLo, P.green, P.greenLo),
+    gritti: () => shadow(92, 30)
+      + `<g fill="${P.dough}" stroke="${P.doughLo}" stroke-width="2" stroke-linejoin="round"><path d="M38 40 Q50 34 62 40 L80 48 Q86 54 80 58 L64 55 L66 74 L76 86 Q76 94 66 91 L53 79 L47 79 L34 91 Q24 94 24 86 L34 74 L36 55 L20 58 Q14 54 20 48Z"/><circle cx="50" cy="25" r="13"/></g>`
+      + `<path d="M40 18 q10 -8 20 0" stroke="#f0c48c" stroke-width="2.5" fill="none" stroke-linecap="round"/>`
+      + `<g fill="${P.darkLo}"><circle cx="45" cy="24" r="2.4"/><circle cx="55" cy="24" r="2.4"/><circle cx="50" cy="48" r="3.5"/><circle cx="50" cy="59" r="3.5"/><circle cx="50" cy="70" r="3.5"/><circle cx="27" cy="52" r="2.2"/><circle cx="73" cy="52" r="2.2"/></g>`
+      + `<path d="M45 30 Q50 34 55 30" stroke="${P.darkLo}" stroke-width="2" fill="none" stroke-linecap="round"/>`,
+    truffle: () => `<circle cx="50" cy="48" r="27" fill="#3a1e10"/>${dots(7, 80, 50, 48, 25, P.darkHi, 1.4)}${dots(11, 30, 50, 48, 24, P.milkHi, 1.1)}`
+      + `<ellipse cx="41" cy="36" rx="8" ry="5" fill="${P.milkHi}" opacity=".35"/>`
+      + `<path d="M20 64 L80 64 L72 90 L28 90Z" fill="${P.red}"/><g stroke="${P.redLo}" stroke-width="2"><path d="M30 64 L34 90"/><path d="M40 64 L42 90"/><path d="M50 64 L50 90"/><path d="M60 64 L58 90"/><path d="M70 64 L66 90"/></g>`,
+    gianduja: () => shadow(80, 38)
+      + `<path d="M12 74 L26 36 Q44 28 62 36 L76 74Z" fill="${P.gold}" stroke="${P.goldLo}" stroke-width="2" stroke-linejoin="round"/>`
+      + `<path d="M26 36 Q44 28 62 36 L56 50 Q44 45 32 50Z" fill="${P.goldHi}"/>`
+      + `<g stroke="${P.goldLo}" stroke-width="1.5" fill="none" opacity=".8"><path d="M22 60 l8 -4 l6 6"/><path d="M48 62 l6 -6 l8 4"/><path d="M38 70 l6 -3"/></g>`
+      + `<circle cx="80" cy="76" r="11" fill="${P.nut}"/><path d="M69 72 Q80 61 91 72 Q80 67 69 72Z" fill="${P.nutHi}"/>`,
+    chips: () => shadow(85, 38) + [[30, 74, 1.1, P.dark], [52, 77, 1.2, P.milk], [74, 73, 1.05, P.dark], [40, 56, 1.15, P.milk], [63, 55, 1.1, P.dark], [51, 36, 1.2, P.milk]]
+      .map(([x, y, s, f]) => kiss(x, y, s, f)).join(''),
+    cereal: () => [[28, 44, -20, P.milk], [42, 38, 15, P.dark], [56, 41, -10, P.milk], [70, 44, 25, P.dark], [36, 47, 30, P.dark], [62, 47, -30, P.milk], [50, 44, 5, P.milkHi]]
+      .map(([x, y, r, f]) => `<path d="M${x - 10} ${y} Q${x - 6} ${y - 7} ${x + 2} ${y - 6} Q${x + 11} ${y - 3} ${x + 9} ${y + 3} Q${x} ${y + 8} ${x - 10} ${y}Z" fill="${f}" stroke="${P.darkLo}" stroke-width="1" transform="rotate(${r} ${x} ${y})"/>`).join('')
+      + `<path d="M10 50 H90 A40 34 0 0 1 10 50Z" fill="${P.white}" stroke="${P.whiteLo}" stroke-width="2"/><path d="M13 60 H87" stroke="${P.red}" stroke-width="4"/><ellipse cx="50" cy="50" rx="40" ry="3" fill="${P.whiteLo}"/>`,
+    wafer: () => shadow(84, 36)
+      + `<g transform="rotate(-14 50 50)"><rect x="12" y="34" width="76" height="34" rx="3" fill="#e3b36f"/>`
+      + `<g stroke="${P.milkLo}" stroke-width="3.2"><path d="M12 42.5 H88"/><path d="M12 51 H88"/><path d="M12 59.5 H88"/></g>`
+      + `<path d="M52 32 H88 a3 3 0 0 1 3 3 V67 a3 3 0 0 1 -3 3 H52 Q48 62 53 56 Q47 48 52 42 Q47 37 52 32Z" fill="${P.milk}"/>`
+      + `<path d="M58 36 H86" stroke="${P.milkHi}" stroke-width="2" opacity=".6"/></g>`,
+    cookie: () => shadow(86, 32)
+      + `<path d="M50 16 C70 15 85 30 84 50 C85 70 70 84 50 83 C30 85 15 70 16 50 C15 30 30 16 50 16Z" fill="${P.milkLo}" stroke="${P.darkLo}" stroke-width="2"/>`
+      + [[34, 34, 1], [60, 30, 0], [66, 54, 1], [42, 62, 0], [52, 46, 1], [30, 54, 1], [58, 70, 0], [72, 40, 0]]
+        .map(([x, y, w]) => `<path d="M${x - 5} ${y - 3} L${x + 3} ${y - 5} L${x + 6} ${y + 2} L${x - 1} ${y + 5}Z" fill="${w ? P.white : P.darkLo}"/>`).join('')
+      + `<path d="M24 40 q6 2 8 8 M70 72 q-4 -4 -2 -9" stroke="${P.darkLo}" stroke-width="1.5" fill="none"/>`,
+    coin: () => shadow(90, 30)
+      + `<circle cx="60" cy="60" r="28" fill="${P.goldLo}"/><circle cx="60" cy="60" r="22" fill="none" stroke="${P.gold}" stroke-width="2"/>`
+      + `<circle cx="42" cy="44" r="30" fill="${P.gold}" stroke="${P.goldLo}" stroke-width="3"/><circle cx="42" cy="44" r="23" fill="none" stroke="${P.goldHi}" stroke-width="2"/>`
+      + `<polygon points="${starPoints(42, 45, 13, 5.5)}" fill="${P.goldLo}"/>`
+      + `<path d="M22 32 a26 26 0 0 1 18 -14" stroke="#fff6d8" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/>`,
+    pralines: () => {
+      const p = (x, y, f, dr) => `<ellipse cx="${x}" cy="${y + 2}" rx="21" ry="5" fill="#000" opacity=".25"/><path d="M${x - 20} ${y} A20 20 0 0 1 ${x + 20} ${y}Z" fill="${f}" stroke="${P.darkLo}" stroke-width="1"/>`
+        + `<path d="M${x - 12} ${y - 12} q3 -5 8 -6" stroke="#fff" stroke-width="2.5" opacity=".3" fill="none" stroke-linecap="round"/>`
+        + `<path d="M${x - 14} ${y - 8} l5 -7 l5 7 l5 -7 l5 7 l5 -7 l3 6" stroke="${dr}" stroke-width="2.5" fill="none" stroke-linejoin="round"/>`;
+      return p(29, 48, P.dark, P.white) + p(71, 48, P.milk, P.darkLo) + p(50, 80, P.white, P.milkLo);
+    },
+    whiteStar: () => shadow(88, 30)
+      + `<polygon points="${starPoints(50, 51, 38, 16)}" fill="${P.white}" stroke="${P.whiteLo}" stroke-width="3" stroke-linejoin="round"/>`
+      + `<polygon points="${starPoints(50, 51, 25, 10.5)}" fill="#fbf3e4"/><circle cx="62" cy="31" r="2" fill="#fff"/>`,
+    almonds: () => {
+      const a = (x, y, r, f) => `<g transform="translate(${x} ${y}) rotate(${r})"><path d="M0 -15 C10 -7 9 10 0 15 C-9 10 -10 -7 0 -15Z" fill="${f}" stroke="${P.darkLo}" stroke-width="1.2"/><path d="M-3 -8 Q-5 0 -3 7" stroke="${P.milkHi}" stroke-width="2" fill="none" opacity=".6" stroke-linecap="round"/></g>`;
+      return shadow(86, 38) + a(28, 68, -30, P.milk) + a(52, 72, 10, P.dark) + a(75, 66, 40, P.milk) + a(38, 44, -60, P.dark) + a(63, 44, 20, P.milkLo) + a(50, 22, -10, '#c08a55');
+    },
+    ricebar: () => {
+      const R = seeded(23);
+      let puffs = '';
+      for (let i = 0; i < 46; i++) {
+        const x = (18 + R() * 64).toFixed(1), y = (24 + R() * 26).toFixed(1);
+        puffs += `<ellipse cx="${x}" cy="${y}" rx="3.2" ry="2.2" fill="${R() > 0.5 ? '#f2dcae' : '#d9b47a'}" transform="rotate(${Math.round(R() * 180)} ${x} ${y})"/>`;
+      }
+      return shadow(88, 36) + `<g transform="rotate(-8 50 50)"><rect x="14" y="20" width="72" height="62" rx="8" fill="#e6c48c"/>${puffs}`
+        + `<path d="M14 52 Q24 46 34 52 T54 52 T74 52 T86 50 V74 a8 8 0 0 1 -8 8 H22 a8 8 0 0 1 -8 -8Z" fill="${P.milk}"/><path d="M20 62 H78" stroke="${P.milkHi}" stroke-width="2" opacity=".5"/></g>`;
+    },
+    pasta: () => shadow(84, 38)
+      + `<g fill="none" stroke-linecap="round" stroke-width="6.5"><ellipse cx="50" cy="56" rx="32" ry="22" stroke="${P.darkHi}" transform="rotate(-8 50 56)"/><ellipse cx="48" cy="54" rx="25" ry="16" stroke="${P.milk}" transform="rotate(14 48 54)"/><ellipse cx="52" cy="55" rx="17" ry="11" stroke="${P.milkLo}" transform="rotate(-24 52 55)"/><path d="M20 64 Q34 80 54 74 T84 56" stroke="${P.milkHi}"/><path d="M26 44 Q44 30 64 36" stroke="${P.dark}"/></g>`
+      + dots(5, 16, 50, 54, 22, P.white, 1),
+    jar: () => shadow(90, 30)
+      + `<rect x="28" y="14" width="44" height="14" rx="4" fill="${P.red}"/><rect x="28" y="22" width="44" height="3" fill="${P.redLo}"/>`
+      + `<path d="M26 30 H74 Q78 30 78 36 V80 Q78 88 70 88 H30 Q22 88 22 80 V36 Q22 30 26 30Z" fill="${P.dark}"/>`
+      + `<rect x="27" y="36" width="5" height="44" rx="2.5" fill="#fff" opacity=".18"/><rect x="28" y="48" width="44" height="24" rx="4" fill="${P.white}"/>`
+      + `<circle cx="44" cy="61" r="7" fill="${P.nut}"/><path d="M37 58 Q44 51 51 58 Q44 55 37 58Z" fill="${P.nutHi}"/>`
+      + `<path d="M55 57 H66 M55 63 H63" stroke="${P.milkLo}" stroke-width="2.5" stroke-linecap="round"/>`,
+    coffee: () => {
+      const b = (x, y, r, f, crease) => `<g transform="translate(${x} ${y}) rotate(${r})"><ellipse rx="12" ry="16" fill="${f}" stroke="${P.darkLo}" stroke-width="1.2"/><path d="M0 -13 C-6 -4 6 4 0 13" stroke="${crease}" stroke-width="2.5" fill="none" stroke-linecap="round"/><ellipse cx="-5" cy="-6" rx="2.5" ry="5" fill="#fff" opacity=".16"/></g>`;
+      return shadow(86, 38) + b(30, 64, -25, P.dark, P.darkLo) + b(57, 68, 20, '#2a150b', P.darkHi) + b(45, 38, -5, P.darkLo, P.darkHi) + b(74, 40, 35, '#6b3a1c', '#3a1e0e');
+    },
+    tree: () => `<rect x="44" y="78" width="12" height="10" fill="${P.milkLo}"/>`
+      + `<polygon points="50,50 82,82 18,82" fill="${P.milk}"/><polygon points="50,33 74,62 26,62" fill="${P.milkLo}"/><polygon points="50,18 68,44 32,44" fill="${P.milk}"/>`
+      + `<path d="M36 56 Q50 62 64 54 M28 76 Q50 84 74 74 M40 39 Q50 42 60 37" stroke="${P.white}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`
+      + `<g><circle cx="42" cy="47" r="3" fill="${P.gold}"/><circle cx="58" cy="57" r="3.2" fill="${P.red}"/><circle cx="36" cy="70" r="3.4" fill="${P.gold}"/><circle cx="64" cy="73" r="3.4" fill="${P.red}"/><circle cx="50" cy="66" r="3" fill="${P.gold}"/><circle cx="55" cy="31" r="2.6" fill="${P.red}"/></g>`
+      + `<polygon points="${starPoints(50, 15, 9, 4)}" fill="${P.gold}" stroke="${P.goldLo}" stroke-width="1"/>`,
+    bell: () => shadow(92, 30)
+      + `<path d="M50 22 C34 22 28 36 28 50 C28 64 22 72 16 78 H84 C78 72 72 64 72 50 C72 36 66 22 50 22Z" fill="${P.gold}" stroke="${P.goldLo}" stroke-width="2"/>`
+      + `<path d="M36 42 C38 33 42 29 48 28" stroke="#fff6d8" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/>`
+      + `<path d="M20 74 H80" stroke="${P.goldLo}" stroke-width="2.5"/><circle cx="50" cy="84" r="7" fill="${P.goldLo}"/>`
+      + `<path d="M50 22 C40 10 30 14 34 22 C38 28 46 24 50 22 C54 24 62 28 66 22 C70 14 60 10 50 22Z" fill="${P.red}" stroke="${P.redLo}" stroke-width="1.5"/><circle cx="50" cy="22" r="4" fill="${P.redLo}"/>`,
+    brunsli: () => {
+      const heart = (tx, ty, s, r) => `<g transform="translate(${tx} ${ty}) rotate(${r}) scale(${s})"><path d="M0 22 C-26 6 -32 -10 -22 -20 C-14 -28 -2 -24 0 -14 C2 -24 14 -28 22 -20 C32 -10 26 6 0 22Z" fill="${P.dark}" stroke="${P.darkLo}" stroke-width="2"/></g>`;
+      return shadow(88, 34) + heart(40, 58, 1.15, -12) + heart(71, 36, 0.72, 18) + dots(31, 44, 40, 55, 20, '#fffaf0', 0.9) + dots(37, 18, 71, 35, 11, '#fffaf0', 0.8);
+    },
+    box: () => {
+      const cups = [[28, 55, P.dark, P.white], [50, 55, P.milk, P.nutHi], [72, 55, P.white, P.milkLo], [28, 73, P.milk, P.white], [50, 73, P.gold, P.goldLo], [72, 73, P.dark, P.red]];
+      return shadow(90, 40)
+        + `<g transform="rotate(-8 50 22)"><rect x="10" y="12" width="80" height="20" rx="4" fill="${P.red}"/><rect x="46" y="12" width="8" height="20" fill="${P.gold}"/></g>`
+        + `<rect x="12" y="40" width="76" height="46" rx="5" fill="${P.red}"/><rect x="16" y="44" width="68" height="38" rx="3" fill="${P.redLo}"/>`
+        + cups.map(([x, y, f, d]) => `<circle cx="${x}" cy="${y}" r="10" fill="${P.goldLo}"/><circle cx="${x}" cy="${y}" r="7.5" fill="${f}"/><circle cx="${x}" cy="${y}" r="2.6" fill="${d}"/>`).join('')
+        + `<path d="M50 10 C40 0 32 4 36 10 C40 15 46 12 50 10 C54 12 60 15 64 10 C68 4 60 0 50 10Z" fill="${P.gold}" stroke="${P.goldLo}" stroke-width="1.2" transform="rotate(-8 50 22)"/>`;
+    },
+  };
+  const snackSVG = (kind) => `<svg viewBox="0 0 100 100" aria-hidden="true">${ART[kind]()}</svg>`;
+  const LOCK_SVG = '<svg class="lock" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="8" rx="1.5" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>';
+
+  // ======================================================================
+  // Calendar view
+  // ======================================================================
+  const calendarEl = $('#calendar');
+  const statusEl = $('#status');
+  let statusTimer = 0;
+
+  function doorColors(day) {
+    return day === 24 ? GOLD_DOOR : DOOR_COLORS[DOOR_ORDER.indexOf(day) % DOOR_COLORS.length];
+  }
+
+  function defaultStatus() {
+    const today = todayDoor();
+    const month = new Date().getMonth();
+    if (!DATE_LOCK) {
+      const left = 24 - Object.keys(progress.opened).length;
+      if (!left) return 'All 24 doors are open. Merry Christmas and happy snacking!';
+      if (today && !progress.opened[today]) return `Today is December ${today}, so door ${today} is glowing. All other doors are open too.`;
+      return `All doors are unlocked. ${left} treat${left === 1 ? ' is' : 's are'} still hidden.`;
+    }
+    if (PREVIEW) return 'Preview mode: all 24 doors are unlocked.';
+    if (month !== 11) return 'The calendar opens on December 1. Until then, all doors stay shut.';
+    if (!today) return 'All doors are unlocked. Merry Christmas and happy snacking!';
+    if (progress.opened[today]) {
+      return today < 24 ? `Door ${today} is done. Come back tomorrow for door ${today + 1}.` : 'You opened door 24. Merry Christmas!';
+    }
+    return `Today is December ${today}. Door ${today} is waiting for you.`;
+  }
+  function setStatus(text, temporary) {
+    clearTimeout(statusTimer);
+    statusEl.textContent = text;
+    if (temporary) statusTimer = setTimeout(() => { statusEl.textContent = defaultStatus(); }, 3500);
+  }
+
+  function renderCalendar() {
+    const open = unlockedUpTo(), today = todayDoor();
+    calendarEl.innerHTML = '';
+    DOOR_ORDER.forEach((day) => {
+      const [bg, fg] = doorColors(day);
+      const opened = !!progress.opened[day], locked = day > open;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const animate = opened && day === pendingDoorAnim;
+      btn.className = 'door' + (opened && !animate ? ' is-open' : '') + (animate ? ' just-opened' : '')
+        + (locked ? ' is-locked' : '') + (day === today && !opened ? ' is-today' : '');
+      btn.style.setProperty('--door-bg', bg);
+      btn.style.setProperty('--door-fg', fg);
+      btn.setAttribute('aria-label', locked ? `Door ${day}, opens on December ${day}`
+        : opened ? `Door ${day}, opened: ${TREATS[day - 1].name}` : `Door ${day}, play`);
+      btn.innerHTML = (opened ? `<div class="door-inside">${snackSVG(TREATS[day - 1].art)}</div>` : '')
+        + `<div class="door-face"><span class="door-num">${day}</span>${locked ? LOCK_SVG : ''}</div>`;
+      btn.addEventListener('click', () => onDoorClick(day, btn));
+      calendarEl.appendChild(btn);
+    });
+    const count = Object.keys(progress.opened).length;
+    const total = Object.values(progress.best).reduce((a, b) => a + b, 0);
+    $('#stat-open').textContent = `${count}/24`;
+    $('#stat-score').textContent = total.toLocaleString('en-US');
+    setStatus(defaultStatus());
+    // A door opened for the first time swings open on the calendar once the reveal closes.
+    const fresh = calendarEl.querySelector('.just-opened');
+    if (fresh && revealEl.hidden) {
+      pendingDoorAnim = 0;
+      void fresh.offsetWidth;
+      fresh.classList.add('is-open');
+      setTimeout(() => {
+        const r = fresh.getBoundingClientRect();
+        fx.confetti(r.left + r.width / 2, r.top + r.height / 2, 36);
+      }, 500);
+    }
+  }
+  let pendingDoorAnim = 0;
+
+  function onDoorClick(day, btn) {
+    if (day > unlockedUpTo()) {
+      btn.classList.remove('shake');
+      void btn.offsetWidth;
+      btn.classList.add('shake');
+      setStatus(`Patience! Door ${day} opens on December ${day}.`, true);
+      return;
+    }
+    if (progress.opened[day]) openReveal(day);
+    else startLevel(day);
+  }
+
+  $('#reset-btn').addEventListener('click', () => {
+    if (!confirm('Reset all opened doors and high scores?')) return;
+    progress = { opened: {}, best: {}, muted: progress.muted, stats: emptyStats() };
+    saveProgress();
+    renderCalendar();
+  });
+
+  // ======================================================================
+  // Sound (tiny WebAudio blips, created on first user gesture)
+  // ======================================================================
+  const sfx = (() => {
+    let ac = null;
+    function audio() {
+      if (!ac) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ac = new AC();
+      }
+      if (ac.state === 'suspended') ac.resume();
+      return ac;
+    }
+    function tone(freq, dur, { type = 'sine', vol = 0.08, delay = 0, slide = 0 } = {}) {
+      if (progress.muted) return;
+      const a = audio();
+      if (!a) return;
+      const t0 = a.currentTime + delay;
+      const osc = a.createOscillator(), gain = a.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t0);
+      if (slide) osc.frequency.exponentialRampToValueAtTime(freq * slide, t0 + dur);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(gain).connect(a.destination);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.03);
+    }
+    return {
+      unlock: () => { if (!progress.muted) audio(); },
+      eat: () => tone(520, 0.09, { type: 'triangle', slide: 1.5 }),
+      bonus: () => [660, 880, 1320].forEach((f, i) => tone(f, 0.12, { type: 'triangle', delay: i * 0.06 })),
+      door: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.3, { delay: i * 0.09, vol: 0.07 })),
+      win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, 0.22, { type: 'triangle', delay: i * 0.1 })),
+      crash: () => tone(220, 0.45, { type: 'sawtooth', slide: 0.35, vol: 0.05 }),
+    };
+  })();
+
+  // ======================================================================
+  // Game
+  // ======================================================================
+  const canvas = $('#board');
+  const ctx = canvas.getContext('2d');
+  const overlay = $('#overlay');
+  const toastEl = $('#toast');
+  const DPR = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = W * DPR;
+  canvas.height = H * DPR;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+  // Door 6 fills the bonus slots from Samichlaus' sack, door 24 from under the tree.
+  const BONUS_KINDS = {
+    default: ['sugar', 'hazelnut', 'milk'],
+    chlaus: ['mandarin', 'peanut', 'lebkuchen'],
+    xmas: ['bauble', 'candy', 'gift'],
+  };
+  const BONUS_LABELS = {
+    sugar: 'sugar', hazelnut: 'hazelnut', milk: 'milk', mandarin: 'Mandarinli', peanut: 'Nüssli',
+    lebkuchen: 'Lebkuchen', bauble: 'bauble', candy: 'candy cane', gift: 'gift',
+  };
+  const DIRS = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
+  const IS_TOUCH = window.matchMedia('(pointer: coarse)').matches;
+  let g = null;
+  let view = 'calendar';
+  let rafId = 0, lastT = 0;
+
+  function createGame(day) {
+    const cfg = levelConfig(day);
+    const theme = day === 6 ? 'chlaus' : day === 24 ? 'xmas' : 'default';
+    const walls = new Set();
+    cfg.layout.build((x, y, w, h) => {
+      for (let i = x; i < x + w; i++) for (let j = y; j < y + h; j++) walls.add(i + j * COLS);
+    });
+    // Keep the lane in front of and behind the starting snake free in every layout.
+    for (let x = 0; x <= 10; x++) for (let y = START.y - 1; y <= START.y + 1; y++) walls.delete(x + y * COLS);
+    return {
+      day, hall: cfg.layout.name, walls,
+      snake: [0, 1, 2, 3].map((i) => ({ x: START.x - i, y: START.y })),
+      dir: DIRS.right, queue: [], grow: 0,
+      beans: 0, target: cfg.target, tick: cfg.tick, acc: 0, time: 0, score: 0,
+      bean: null, bonus: null, door: null, state: 'ready',
+      particles: [], floaters: [], shake: 0,
+      steps: 0, swallows: [], from: null, beanBorn: 0, wonAt: 0,
+      theme,
+      bg: renderBackground(walls, theme),
+      snow: theme === 'default' ? null : Array.from({ length: 46 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 0.8 + Math.random() * 1.8, s: 0.6 + Math.random(), d: Math.random() * 6.28 })),
+    };
+  }
+
+  const isSnake = (x, y) => g.snake.some((s) => s.x === x && s.y === y);
+  const inDoor = (x, y) => !!g.door && x >= g.door.x && x <= g.door.x + 1 && y >= g.door.y && y <= g.door.y + 1;
+  function isBlocked(x, y) {
+    return g.walls.has(x + y * COLS) || isSnake(x, y) || inDoor(x, y)
+      || (g.bean && g.bean.x === x && g.bean.y === y) || (g.bonus && g.bonus.x === x && g.bonus.y === y);
+  }
+  function freeCell() {
+    const cells = [];
+    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (!isBlocked(x, y)) cells.push({ x, y });
+    return cells.length ? cells[Math.floor(Math.random() * cells.length)] : null;
+  }
+
+  // Counts crashes and treats across retries of the same door (read by Samichlaus on door 6).
+  let dayLog = { day: 0, crashes: 0, bonuses: 0, missed: 0 };
+
+  function startLevel(day, isRetry) {
+    revealEl.hidden = true;
+    if (!isRetry || dayLog.day !== day) dayLog = { day, crashes: 0, bonuses: 0, missed: 0 };
+    g = createGame(day);
+    g.from = g.snake.map((c) => ({ ...c }));
+    g.bean = freeCell();
+    showView('game');
+    $('#hud-hall').textContent = g.hall;
+    updateHud();
+    setPauseLabel();
+    showOverlay('ready');
+    lastT = performance.now();
+    cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function begin() {
+    if (!g || (g.state !== 'ready' && g.state !== 'paused')) return;
+    g.state = 'running';
+    overlay.hidden = true;
+    sfx.unlock();
+    setPauseLabel();
+  }
+  function pause() {
+    if (!g || g.state !== 'running') return;
+    g.state = 'paused';
+    showOverlay('paused');
+    setPauseLabel();
+  }
+  function restart() {
+    if (!g) return;
+    startLevel(g.day, true);
+    begin();
+  }
+
+  function queueDir(name) {
+    if (!g) return;
+    const d = DIRS[name];
+    if (g.state === 'ready') {
+      if (d.x !== -g.dir.x || d.y !== -g.dir.y) g.dir = d;
+      begin();
+      return;
+    }
+    if (g.state !== 'running') return;
+    // Compare against the last queued turn so quick double taps cannot reverse the snake into itself.
+    const last = g.queue.length ? g.queue[g.queue.length - 1] : g.dir;
+    if ((d.x === last.x && d.y === last.y) || (d.x === -last.x && d.y === -last.y)) return;
+    if (g.queue.length < 3) g.queue.push(d);
+  }
+
+  function step() {
+    if (g.queue.length) g.dir = g.queue.shift();
+    const head = g.snake[0];
+    const nx = head.x + g.dir.x, ny = head.y + g.dir.y;
+
+    if (inDoor(nx, ny)) {
+      const old = g.snake.map((c) => ({ x: c.x, y: c.y }));
+      g.snake.unshift({ x: nx, y: ny });
+      g.snake.pop();
+      g.from = g.snake.map((c, i) => old[i] || c);
+      return win();
+    }
+    if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) return crash('border');
+    if (g.walls.has(nx + ny * COLS)) return crash('wall');
+    // The tail cell frees up this step unless the snake is growing.
+    const checkLen = g.snake.length - (g.grow > 0 ? 0 : 1);
+    for (let i = 0; i < checkLen; i++) {
+      if (g.snake[i].x === nx && g.snake[i].y === ny) return crash('self');
+    }
+
+    // Remember where every segment came from, so drawing can glide between cells.
+    const old = g.snake.map((c) => ({ x: c.x, y: c.y }));
+    g.snake.unshift({ x: nx, y: ny });
+    if (g.grow > 0) g.grow--;
+    else g.snake.pop();
+    g.from = g.snake.map((c, i) => old[i] || c);
+    g.steps++;
+    progress.stats.steps++;
+
+    if (g.bean && g.bean.x === nx && g.bean.y === ny) eatBean();
+    if (g.bonus && g.bonus.x === nx && g.bonus.y === ny) eatBonus();
+  }
+
+  function eatBean() {
+    const { x, y } = g.bean;
+    g.beans++;
+    g.grow += 1;
+    g.score += 10;
+    progress.stats.beans++;
+    g.swallows.push(g.steps);
+    g.tick = Math.max(110, g.tick - 0.5);
+    burst(x, y, ['#5f3820', '#8a5634', '#b0623a'], 10);
+    floater(x, y, '+10', '#f6ead8');
+    sfx.eat();
+    g.bean = null;
+    if (g.beans === g.target) spawnDoor();
+    g.bean = freeCell();
+    g.beanBorn = g.time;
+    if (g.beans % 3 === 0 && !g.bonus && Math.random() < 0.75) {
+      const c = freeCell();
+      const kinds = BONUS_KINDS[g.theme];
+      if (c) g.bonus = { ...c, kind: kinds[Math.floor(Math.random() * kinds.length)], until: g.time + 6500, born: g.time };
+    }
+    updateHud();
+  }
+
+  function eatBonus() {
+    const { x, y, kind } = g.bonus;
+    g.score += 30;
+    progress.stats.bonuses++;
+    dayLog.bonuses++;
+    burst(x, y, ['#f3d27e', '#fffaf0', '#e2b551'], 14);
+    floater(x, y, `+30 ${BONUS_LABELS[kind]}`, '#f3d27e');
+    sfx.bonus();
+    g.bonus = null;
+    updateHud();
+  }
+
+  function spawnDoor() {
+    const head = g.snake[0];
+    const cands = [];
+    for (let y = 0; y < ROWS - 1; y++) {
+      for (let x = 0; x < COLS - 1; x++) {
+        if (isBlocked(x, y) || isBlocked(x + 1, y) || isBlocked(x, y + 1) || isBlocked(x + 1, y + 1)) continue;
+        cands.push({ x, y, dist: Math.abs(x + 0.5 - head.x) + Math.abs(y + 0.5 - head.y) });
+      }
+    }
+    const far = cands.filter((c) => c.dist >= 8);
+    const pool = far.length ? far : cands;
+    if (!pool.length) return;
+    const c = pool[Math.floor(Math.random() * pool.length)];
+    g.door = { x: c.x, y: c.y, born: g.time };
+    burst(c.x + 0.5, c.y + 0.5, ['#f3d27e', '#e2b551', '#fffaf0'], 22);
+    sfx.door();
+    toast(`Door ${g.day} is here. Steer into it!`);
+  }
+
+  function win() {
+    g.state = 'won';
+    g.wonAt = performance.now();
+    g.score += 100;
+    const day = g.day;
+    const firstTime = !progress.opened[day];
+    progress.opened[day] = true;
+    progress.best[day] = Math.max(progress.best[day] || 0, g.score);
+    saveProgress();
+    burst(g.door.x + 0.5, g.door.y + 0.5, ['#f3d27e', '#e2b551', '#fffaf0', '#b3302c'], 40);
+    sfx.win();
+    updateHud();
+    const run = { score: g.score, firstTime };
+    const info = { beans: g.beans };
+    setTimeout(() => {
+      if (!g || g.day !== day || g.state !== 'won') return;
+      showView('calendar');
+      if (day === 6) openChlaus(run, info);
+      else if (day === 24) { fx.fireworks(7000); openReport(run); }
+      else openReveal(day, run);
+    }, 750);
+  }
+
+  function crash(kind) {
+    g.state = 'dead';
+    g.shake = 320;
+    g.crashKind = kind;
+    const h = g.snake[0];
+    burst(h.x + g.dir.x * 0.5, h.y + g.dir.y * 0.5, ['#5f3820', '#8a5634', '#c9ced5', '#f3d27e'], 26);
+    sfx.crash();
+    const st = progress.stats;
+    st.crashes++;
+    dayLog.crashes++;
+    if (kind === 'self') st.selfBites++;
+    const site = kind === 'self' ? 'your own tail' : kind === 'border' ? 'the factory wall' : g.hall;
+    st.sites[site] = (st.sites[site] || 0) + 1;
+    if (g.score > (progress.best[g.day] || 0) && g.beans > 0) {
+      // A crash still counts for the high score, but only an opened door counts as solved.
+      progress.best[g.day] = g.score;
+    }
+    saveProgress();
+    updateHud();
+    setTimeout(() => { if (g && g.state === 'dead') showOverlay('dead'); }, 450);
+  }
+
+  // ---------- effects ----------
+  function burst(cx, cy, colors, n) {
+    const px = cx * CELL + CELL / 2, py = cy * CELL + CELL / 2;
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, v = 0.05 + Math.random() * 0.16;
+      g.particles.push({ x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.05, life: 700, max: 700, size: 2 + Math.random() * 3, color: colors[i % colors.length] });
+    }
+  }
+  function floater(cx, cy, text, color) {
+    g.floaters.push({ x: cx * CELL + CELL / 2, y: cy * CELL, text, color, life: 900, max: 900 });
+  }
+  function updateFx(dt) {
+    for (const p of g.particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 0.00035 * dt; p.life -= dt; }
+    g.particles = g.particles.filter((p) => p.life > 0);
+    for (const f of g.floaters) { f.y -= 0.03 * dt; f.life -= dt; }
+    g.floaters = g.floaters.filter((f) => f.life > 0);
+    if (g.shake > 0) g.shake -= dt;
+    if (g.snow) {
+      for (const f of g.snow) {
+        f.y += f.s * dt * 0.03;
+        f.d += dt * 0.002;
+        f.x += Math.sin(f.d) * 0.3;
+        if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; }
+      }
+    }
+  }
+  function toast(text) {
+    toastEl.textContent = text;
+    toastEl.classList.remove('show');
+    void toastEl.offsetWidth;
+    toastEl.classList.add('show');
+  }
+
+  // ---------- loop ----------
+  function loop(t) {
+    if (!g) return;
+    // The first rAF timestamp can predate the performance.now() taken at level start.
+    const dt = Math.max(0, Math.min(64, t - lastT));
+    lastT = t;
+    if (g.state === 'running') {
+      g.time += dt;
+      g.acc += dt;
+      while (g.acc >= g.tick && g.state === 'running') {
+        g.acc -= g.tick;
+        step();
+      }
+      if (g.bonus && g.time > g.bonus.until) { g.bonus = null; dayLog.missed++; }
+    }
+    updateFx(dt);
+    draw(t);
+    rafId = requestAnimationFrame(loop);
+  }
+
+  // ---------- drawing ----------
+  function rr(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+  function circle(c, x, y, r) { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); }
+  function hexRgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  function mix(a, b, k) {
+    const A = hexRgb(a), B = hexRgb(b);
+    return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * k)).join(',')})`;
+  }
+  const lerp = (a, b, k) => a + (b - a) * k;
+  // 0 -> 1 with a small overshoot, used for everything that pops into view.
+  const easeOutBack = (k) => 1 + 2.4 * Math.pow(k - 1, 3) + 1.4 * Math.pow(k - 1, 2);
+  function starPath(c, cx, cy, R, r, rot) {
+    c.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const rad = i % 2 ? r : R, ang = rot - Math.PI / 2 + i * Math.PI / 5;
+      c.lineTo(cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad);
+    }
+    c.closePath();
+  }
+  function heartPath(c, s) {
+    c.beginPath();
+    c.moveTo(0, s * 0.9);
+    c.bezierCurveTo(-s * 1.25, 0, -s * 0.9, -s * 1.05, 0, -s * 0.35);
+    c.bezierCurveTo(s * 0.9, -s * 1.05, s * 1.25, 0, 0, s * 0.9);
+    c.closePath();
+  }
+
+  const FLOOR = {
+    default: ['#2d1a11', '#311d13'],
+    chlaus: ['#2b1a14', '#301e17'],
+    xmas: ['#121a2e', '#151f36'],
+  };
+  const LIGHT_COLORS = ['#ff5a5a', '#ffd24d', '#5ad2ff', '#7dff6a', '#ff8af0'];
+
+  // Floor and machines never change during a level, so they are painted once.
+  function renderBackground(walls, theme) {
+    const bg = document.createElement('canvas');
+    bg.width = W * DPR;
+    bg.height = H * DPR;
+    const b = bg.getContext('2d');
+    b.scale(DPR, DPR);
+    const [f1, f2] = FLOOR[theme];
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        b.fillStyle = (x + y) % 2 ? f1 : f2;
+        b.fillRect(x * CELL, y * CELL, CELL, CELL);
+      }
+    }
+    const glow = b.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, W * 0.65);
+    glow.addColorStop(0, theme === 'xmas' ? 'rgba(120, 150, 255, .12)' : 'rgba(255, 200, 140, .08)');
+    glow.addColorStop(1, 'rgba(0, 0, 0, .28)');
+    b.fillStyle = glow;
+    b.fillRect(0, 0, W, H);
+    b.setLineDash([10, 8]);
+    b.strokeStyle = theme === 'xmas' ? 'rgba(255, 255, 255, .14)' : 'rgba(226, 181, 81, .24)';
+    b.lineWidth = 2;
+    b.strokeRect(5, 5, W - 10, H - 10);
+    b.setLineDash([]);
+    b.fillStyle = 'rgba(0, 0, 0, .35)';
+    walls.forEach((k) => { const x = k % COLS, y = Math.floor(k / COLS); rr(b, x * CELL + 3, y * CELL + 4, CELL - 2, CELL - 2, 4); b.fill(); });
+    walls.forEach((k) => {
+      const px = (k % COLS) * CELL, py = Math.floor(k / COLS) * CELL;
+      const gr = b.createLinearGradient(px, py, px, py + CELL);
+      gr.addColorStop(0, '#a3aab3');
+      gr.addColorStop(0.5, '#757c86');
+      gr.addColorStop(1, '#50565e');
+      b.fillStyle = gr;
+      rr(b, px + 1, py + 1, CELL - 2, CELL - 2, 4);
+      b.fill();
+      b.strokeStyle = 'rgba(0, 0, 0, .35)';
+      b.lineWidth = 1;
+      b.stroke();
+      b.fillStyle = '#cfd4db';
+      for (const [ox, oy] of [[6, 6], [CELL - 6, 6], [6, CELL - 6], [CELL - 6, CELL - 6]]) circle(b, px + ox, py + oy, 1.6);
+      if (theme !== 'default' && !walls.has(k - COLS)) {
+        b.fillStyle = '#f4f7fb';
+        rr(b, px, py - 2, CELL, 8, 4);
+        b.fill();
+        circle(b, px + 8, py + 6, 3.4);
+        circle(b, px + 21, py + 5.5, 2.4);
+      }
+    });
+    return bg;
+  }
+
+  function drawMachineLights(t) {
+    const xmas = g.theme === 'xmas';
+    g.walls.forEach((k) => {
+      const x = k % COLS, y = (k - x) / COLS;
+      if ((x * 7 + y * 13) % 3) return;
+      const phase = Math.sin(t / 380 + x * 1.3 + y * 0.7);
+      const col = xmas ? LIGHT_COLORS[(x + y) % LIGHT_COLORS.length] : phase > 0.6 ? '#ffb347' : '#6dff8a';
+      ctx.save();
+      ctx.globalAlpha = 0.5 + 0.5 * Math.max(0, phase);
+      ctx.shadowColor = col;
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = col;
+      circle(ctx, x * CELL + CELL / 2, y * CELL + CELL / 2 + 2, 2.6);
+      ctx.restore();
+    });
+  }
+
+  function draw(t) {
+    const now = performance.now();
+    // How far the snake has glided towards its next cell (0..1).
+    const a = g.state === 'won' ? Math.min(1, (now - g.wonAt) / g.tick)
+      : g.state === 'running' || g.state === 'paused' ? Math.min(1, g.acc / g.tick) : 1;
+    ctx.save();
+    ctx.fillStyle = '#1d110b';
+    ctx.fillRect(0, 0, W, H);
+    if (g.shake > 0) {
+      const m = 4 * (g.shake / 320);
+      ctx.translate((Math.random() - 0.5) * m * 2, (Math.random() - 0.5) * m * 2);
+    }
+    ctx.drawImage(g.bg, 0, 0, W, H);
+    drawMachineLights(t);
+    if (g.door) drawDoor(t, now);
+    if (g.bean) drawBean(g.bean, t);
+    if (g.bonus) drawBonus(g.bonus, t);
+    drawSnake(a, t);
+    for (const p of g.particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.max);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+    }
+    ctx.globalAlpha = 1;
+    if (g.snow) {
+      ctx.fillStyle = 'rgba(255, 255, 255, .75)';
+      for (const f of g.snow) circle(ctx, f.x, f.y, f.r);
+    }
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '700 15px Inter, system-ui, sans-serif';
+    for (const f of g.floaters) {
+      ctx.globalAlpha = Math.max(0, f.life / f.max);
+      ctx.fillStyle = 'rgba(0,0,0,.45)';
+      ctx.fillText(f.text, f.x + 1, f.y + 1);
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.text, f.x, f.y);
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  function drawBean(c, t) {
+    const sc = easeOutBack(Math.min(1, (g.time - g.beanBorn) / 280));
+    const cx = c.x * CELL + CELL / 2, cy = c.y * CELL + CELL / 2 + Math.sin(t / 300) * 1.5;
+    const glowR = 16 + 2 * Math.sin(t / 250);
+    const gl = ctx.createRadialGradient(cx, cy, 2, cx, cy, glowR);
+    gl.addColorStop(0, 'rgba(255, 190, 120, .35)');
+    gl.addColorStop(1, 'rgba(255, 190, 120, 0)');
+    ctx.fillStyle = gl;
+    circle(ctx, cx, cy, glowR);
+    ctx.fillStyle = 'rgba(0, 0, 0, .3)';
+    ctx.beginPath();
+    ctx.ellipse(cx + 1, c.y * CELL + CELL - 4, 8 * sc, 3 * sc, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(sc, sc);
+    ctx.rotate(-0.5 + Math.sin(t / 500) * 0.15);
+    const gr = ctx.createLinearGradient(-8, -12, 8, 12);
+    gr.addColorStop(0, '#c0703f');
+    gr.addColorStop(1, '#6a2f17');
+    ctx.fillStyle = gr;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 8.5, 12.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(40, 15, 5, .75)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(0, -10);
+    ctx.quadraticCurveTo(-3.5, 0, 0, 10);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 225, 190, .4)';
+    ctx.beginPath();
+    ctx.ellipse(-3.5, -5, 2, 4, 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    // A sparkle now and then makes the bean catch the eye.
+    const tw = (t / 900 + c.x * 0.37 + c.y * 0.21) % 1;
+    if (tw < 0.18) {
+      ctx.save();
+      ctx.globalAlpha = Math.sin((tw / 0.18) * Math.PI);
+      ctx.fillStyle = '#fff6d8';
+      starPath(ctx, cx + 7, cy - 9, 5, 1.4, 0);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawBonus(b, t) {
+    if (b.until - g.time < 2000 && Math.floor(t / 110) % 2) return;
+    const sc = easeOutBack(Math.min(1, (g.time - b.born) / 300));
+    const cx = b.x * CELL + CELL / 2, cy = b.y * CELL + CELL / 2 + Math.sin(t / 260) * 1.5;
+    ctx.strokeStyle = 'rgba(243, 210, 126, .6)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, (13.5 + Math.sin(t / 200) * 1.5) * sc, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(sc, sc);
+    switch (b.kind) {
+      case 'sugar':
+        ctx.fillStyle = '#d6c9b2'; rr(ctx, -8, -5, 16, 14, 3); ctx.fill();
+        ctx.fillStyle = '#fffaf0'; rr(ctx, -8, -9, 16, 9, 3); ctx.fill();
+        break;
+      case 'hazelnut':
+        ctx.fillStyle = '#9a5b2c'; circle(ctx, 0, 2, 9);
+        ctx.fillStyle = '#c07a42'; ctx.beginPath(); ctx.ellipse(0, -5, 8, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#6b3a1c'; circle(ctx, 0, -9, 1.6);
+        break;
+      case 'milk':
+        ctx.fillStyle = '#fffaf0';
+        ctx.beginPath();
+        ctx.moveTo(0, -11);
+        ctx.bezierCurveTo(4, -4, 8, 0, 8, 4);
+        ctx.arc(0, 4, 8, 0, Math.PI);
+        ctx.bezierCurveTo(-8, 0, -4, -4, 0, -11);
+        ctx.fill();
+        break;
+      case 'mandarin':
+        ctx.fillStyle = '#f28c28'; circle(ctx, 0, 1, 9.5);
+        ctx.fillStyle = 'rgba(255, 255, 255, .35)'; circle(ctx, -3, -2, 3);
+        ctx.fillStyle = '#3f8a3a'; ctx.beginPath(); ctx.ellipse(4, -9, 5, 2.4, -0.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#6b4a1f'; ctx.fillRect(-0.8, -11, 1.6, 4);
+        break;
+      case 'peanut':
+        ctx.rotate(-0.6);
+        ctx.fillStyle = '#d9b47a'; ctx.strokeStyle = '#a8814d'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.ellipse(-4.5, 0, 6, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(4.5, 0, 6, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#d9b47a'; ctx.fillRect(-3, -4.5, 6, 9);
+        ctx.fillStyle = '#b8935d'; for (const [x, y] of [[-6, -2], [-3, 3], [5, -3], [6, 2]]) circle(ctx, x, y, 0.9);
+        break;
+      case 'lebkuchen':
+        ctx.fillStyle = '#8a4f2a'; heartPath(ctx, 10); ctx.fill();
+        ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = 1.6; ctx.setLineDash([2, 2]);
+        ctx.save(); ctx.scale(0.75, 0.75); heartPath(ctx, 10); ctx.restore(); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#d6283a'; circle(ctx, 0, -1, 2);
+        break;
+      case 'bauble':
+        ctx.fillStyle = '#d6283a'; circle(ctx, 0, 2, 9);
+        ctx.fillStyle = '#e2b551'; ctx.fillRect(-3, -10, 6, 4);
+        ctx.fillStyle = 'rgba(255, 255, 255, .45)'; circle(ctx, -3, -1, 2.6);
+        break;
+      case 'candy':
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-2, 11); ctx.lineTo(-2, -3); ctx.arc(3, -3, 5, Math.PI, 0); ctx.lineTo(8, 0);
+        ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = 5; ctx.stroke();
+        ctx.setLineDash([3, 3]); ctx.strokeStyle = '#d6283a'; ctx.stroke(); ctx.setLineDash([]);
+        break;
+      case 'gift':
+        ctx.fillStyle = '#2e8a52'; rr(ctx, -9, -5, 18, 14, 2); ctx.fill();
+        ctx.fillStyle = '#e2b551'; ctx.fillRect(-1.5, -5, 3, 14); ctx.fillRect(-9, 0.5, 18, 3);
+        ctx.beginPath(); ctx.ellipse(-3.5, -7, 3.5, 2.2, 0.4, 0, Math.PI * 2); ctx.ellipse(3.5, -7, 3.5, 2.2, -0.4, 0, Math.PI * 2); ctx.fill();
+        break;
+    }
+    ctx.restore();
+  }
+
+  function drawDoor(t, now) {
+    const d = g.door, s = CELL * 2;
+    const scale = easeOutBack(Math.min(1, (g.time - d.born) / 380));
+    const open = g.state === 'won' ? Math.min(1, (now - g.wonAt) / 450) : 0;
+    ctx.save();
+    ctx.translate(d.x * CELL + s / 2, d.y * CELL + s / 2);
+    ctx.scale(scale, scale);
+    // Slowly turning light rays make the door impossible to miss.
+    ctx.save();
+    ctx.rotate(t / 1400);
+    ctx.fillStyle = `rgba(243, 210, 126, ${0.12 + 0.25 * open})`;
+    for (let i = 0; i < 8; i++) {
+      ctx.rotate(Math.PI / 4);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-8, -s * (1.05 + open));
+      ctx.lineTo(8, -s * (1.05 + open));
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.shadowColor = 'rgba(243, 210, 126, .85)';
+    ctx.shadowBlur = 14 + 8 * Math.sin(t / 240);
+    ctx.fillStyle = g.theme === 'xmas' ? '#f3d27e' : '#e2b551';
+    rr(ctx, -s / 2 + 1, -s / 2 + 1, s - 2, s - 2, 7);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    const inner = ctx.createRadialGradient(0, 0, 2, 0, 0, s / 2);
+    inner.addColorStop(0, '#fff3c4');
+    inner.addColorStop(1, '#e2a43a');
+    ctx.fillStyle = inner;
+    rr(ctx, -s / 2 + 5, -s / 2 + 5, s - 10, s - 10, 5);
+    ctx.fill();
+    // The panel is hinged on the left and swings open when the snake arrives.
+    ctx.fillStyle = g.theme === 'xmas' ? '#24563a' : '#a8262b';
+    rr(ctx, -s / 2 + 5, -s / 2 + 5, Math.max(4, (s - 10) * (1 - 0.88 * open)), s - 10, 5);
+    ctx.fill();
+    if (open < 0.3) {
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = 'rgba(255, 255, 255, .35)';
+      ctx.lineWidth = 1.5;
+      rr(ctx, -s / 2 + 9, -s / 2 + 9, s - 18, s - 18, 3);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#f3d27e';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = `800 ${g.day >= 10 ? 24 : 28}px Fraunces, Georgia, serif`;
+      ctx.fillText(String(g.day), -2, 2);
+      circle(ctx, s / 2 - 13, 2, 2.6);
+    }
+    ctx.restore();
+  }
+
+  // Kept clearly lighter than the floor so the body stays readable.
+  const BODY_FACE = ['#b47c52', '#7d4b2c'];
+  const BODY_RIM = ['#74472a', '#4f2d19'];
+  function drawPiece(x, y, size, face, rim) {
+    ctx.fillStyle = rim;
+    rr(ctx, x, y, size, size, 5);
+    ctx.fill();
+    const p = Math.max(2.5, size * 0.13);
+    ctx.fillStyle = face;
+    rr(ctx, x + p, y + p, size - 2 * p, size - 2 * p, 3);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 228, 196, .17)';
+    rr(ctx, x + p, y + p, size - 2 * p, (size - 2 * p) * 0.38, 3);
+    ctx.fill();
+  }
+  function strokePath(pts, width, color) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    ctx.stroke();
+  }
+
+  function drawSnake(a, t) {
+    const s = g.snake, n = s.length;
+    // Segment i glides from where it was before the last step to its current cell.
+    const pts = s.map((to, i) => {
+      const from = (g.from && g.from[i]) || to;
+      return { x: (lerp(from.x, to.x, a) + 0.5) * CELL, y: (lerp(from.y, to.y, a) + 0.5) * CELL };
+    });
+    // The spine runs through the cell centres so corners stay crisp while the ends glide.
+    const spine = [pts[0]];
+    for (let i = 1; i < n; i++) spine.push({ x: (s[i].x + 0.5) * CELL, y: (s[i].y + 0.5) * CELL });
+    spine.push(pts[n - 1]);
+    const xmas = g.theme === 'xmas';
+    if (xmas) {
+      strokePath(spine, 3, '#1f4a2e');
+    } else {
+      strokePath(spine, CELL - 10, BODY_RIM[1]);
+      strokePath(spine, CELL - 15, BODY_RIM[0]);
+    }
+    // A bulge travels down the body after every bean.
+    const bulge = (i) => {
+      let b = 0;
+      for (const s0 of g.swallows) {
+        const dist = Math.abs(i - (g.steps - s0 + a));
+        if (dist < 1.3) b = Math.max(b, 1 - dist / 1.3);
+      }
+      return b;
+    };
+    for (let i = n - 1; i >= 1; i--) {
+      const k = i / Math.max(1, n - 1), p = pts[i];
+      if (xmas) {
+        drawBulb(p.x, p.y, i, t, bulge(i));
+        continue;
+      }
+      const size = (CELL - 3 - k * 6) * (1 + 0.3 * bulge(i));
+      drawPiece(p.x - size / 2, p.y - size / 2, size, mix(BODY_FACE[0], BODY_FACE[1], k), mix(BODY_RIM[0], BODY_RIM[1], k));
+    }
+    g.swallows = g.swallows.filter((s0) => g.steps - s0 < n + 1);
+    drawHead(pts[0], t);
+  }
+
+  function drawBulb(x, y, i, t, bulge) {
+    const col = LIGHT_COLORS[i % LIGHT_COLORS.length];
+    const on = 0.5 + 0.5 * Math.sin(t / 240 + i * 1.7);
+    const sc = 1 + 0.35 * bulge;
+    ctx.fillStyle = '#1f4a2e';
+    rr(ctx, x - 4, y - 11 * sc, 8, 6, 2);
+    ctx.fill();
+    ctx.save();
+    ctx.shadowColor = col;
+    ctx.shadowBlur = 6 + 14 * on;
+    ctx.globalAlpha = 0.6 + 0.4 * on;
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.ellipse(x, y + 1, 7 * sc, 9.5 * sc, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = 'rgba(255, 255, 255, .55)';
+    circle(ctx, x - 2.5, y - 2, 2);
+  }
+
+  function drawHead(p, t) {
+    const d = g.dir, x = p.x - CELL / 2, y = p.y - CELL / 2;
+    if (g.theme === 'xmas') {
+      ctx.save();
+      ctx.shadowColor = '#ffd24d';
+      ctx.shadowBlur = 16 + 6 * Math.sin(t / 200);
+      ctx.fillStyle = '#ffd24d';
+      starPath(ctx, p.x, p.y, 19, 9, Math.sin(t / 700) * 0.15);
+      ctx.fill();
+      ctx.restore();
+    } else {
+      drawPiece(x + 0.5, y + 0.5, CELL - 1, '#c48a5c', '#7a4a2c');
+    }
+    // The mouth opens when a bean is right in front of the snake.
+    const bx = g.bean ? (g.bean.x + 0.5) * CELL : -999, by = g.bean ? (g.bean.y + 0.5) * CELL : -999;
+    const ahead = (bx - p.x) * d.x + (by - p.y) * d.y;
+    const side = Math.abs((bx - p.x) * d.y) + Math.abs((by - p.y) * d.x);
+    if (g.state === 'running' && ahead > 0 && ahead < CELL * 2.2 && side < CELL * 0.6) {
+      ctx.fillStyle = '#3a160b';
+      ctx.beginPath();
+      ctx.ellipse(p.x + d.x * 10, p.y + d.y * 10, d.x ? 3.5 : 7, d.y ? 3.5 : 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const sx = -d.y, sy = d.x;
+    const blink = t % 3600 < 140;
+    for (const sd of [-1, 1]) {
+      const ex = p.x + d.x * 4 + sx * 6 * sd, ey = p.y + d.y * 4 + sy * 6 * sd;
+      if (g.state === 'dead') {
+        ctx.strokeStyle = '#1b0d06';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(ex - 3, ey - 3); ctx.lineTo(ex + 3, ey + 3);
+        ctx.moveTo(ex + 3, ey - 3); ctx.lineTo(ex - 3, ey + 3);
+        ctx.stroke();
+      } else if (blink) {
+        ctx.fillStyle = '#1b0d06';
+        ctx.fillRect(ex - 3.5, ey - 0.8, 7, 1.6);
+      } else {
+        ctx.fillStyle = '#fbf3e4';
+        circle(ctx, ex, ey, 4.2);
+        ctx.fillStyle = '#1b0d06';
+        circle(ctx, ex + d.x * 1.6, ey + d.y * 1.6, 2.1);
+      }
+    }
+    if (g.theme === 'chlaus') drawMitreAndBeard(x, y);
+    else if (g.theme === 'default') drawSantaHat(x, y);
+  }
+
+  function drawSantaHat(x, y) {
+    ctx.fillStyle = '#c0302c';
+    ctx.beginPath();
+    ctx.moveTo(x + 6, y + 2);
+    ctx.quadraticCurveTo(x + 16, y - 16, x + 30, y - 12);
+    ctx.lineTo(x + 26, y + 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#fbf3e4';
+    rr(ctx, x + 4, y - 1, 24, 5.5, 2.75);
+    ctx.fill();
+    circle(ctx, x + 30, y - 12, 3.8);
+  }
+
+  // Samichlaus wears a bishop's mitre and a proper white beard, not a Santa hat.
+  function drawMitreAndBeard(x, y) {
+    ctx.fillStyle = '#fbf3e4';
+    for (const [bx, by, r] of [[x + 9, y + 29, 5], [x + 16, y + 32, 6], [x + 23, y + 29, 5], [x + 16, y + 27, 5]]) circle(ctx, bx, by, r);
+    ctx.fillStyle = '#c0302c';
+    ctx.beginPath();
+    ctx.moveTo(x + 6, y + 4);
+    ctx.quadraticCurveTo(x + 3, y - 8, x + 16, y - 20);
+    ctx.quadraticCurveTo(x + 29, y - 8, x + 26, y + 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#e2b551';
+    ctx.fillRect(x + 14.5, y - 16, 3, 20);
+    ctx.fillRect(x + 6, y + 0.5, 20, 3.5);
+    ctx.fillRect(x + 10, y - 9, 12, 2.6);
+  }
+
+  // ---------- HUD & overlay ----------
+  function updateHud() {
+    if (!g) return;
+    const done = g.beans >= g.target;
+    $('#hud-day').textContent = g.day;
+    $('#hud-beans').textContent = done ? 'door unlocked!' : `${g.beans} / ${g.target}`;
+    const barEl = $('#hud-bar');
+    barEl.style.width = `${Math.min(1, g.beans / g.target) * 100}%`;
+    barEl.classList.toggle('full', done);
+    $('#hud-score').textContent = g.score;
+    $('#hud-best').textContent = progress.best[g.day] || 0;
+  }
+  function setPauseLabel() {
+    $('#btn-pause').textContent = g && g.state === 'paused' ? 'Resume' : 'Pause';
+    $('#btn-sound').textContent = progress.muted ? 'Sound off' : 'Sound on';
+  }
+  function showOverlay(kind) {
+    const controls = IS_TOUCH ? 'Swipe on the board or use the arrows below.' : 'Arrow keys or WASD to steer, Space to pause.';
+    let html = '';
+    if (kind === 'ready') {
+      const intro = g.theme === 'chlaus' ? '<p><b>Samichlaus is visiting the factory today.</b> He brought his sack and his golden book, and he is taking notes.</p>'
+        : g.theme === 'xmas' ? '<p><b>Christmas Eve night shift.</b> The whole line is lit up one last time this year.</p>' : '';
+      html = `<div class="card"><p class="eyebrow">Door ${g.day} &middot; ${g.hall}</p><h2>What's behind door ${g.day}?</h2>${intro}`
+        + `<p>Collect <b>${g.target} cocoa beans</b> to fill the chocolate line. Then door ${g.day} appears on the floor: steer into it to open it. Golden bonus items give extra points.</p>`
+        + `<div class="row"><button class="btn primary" type="button" data-act="start">Start</button></div><p class="hint">${controls}</p></div>`;
+    } else if (kind === 'paused') {
+      html = `<div class="card"><h2>Paused</h2><p>The line is on hold.</p><div class="row"><button class="btn primary" type="button" data-act="resume">Resume</button><button class="btn" type="button" data-act="calendar">Calendar</button></div></div>`;
+    } else if (kind === 'dead') {
+      const msg = g.beans >= g.target ? 'So close, the door was already there.' : `You collected ${g.beans} of ${g.target} beans.`;
+      html = `<div class="card"><p class="eyebrow">Door ${g.day}</p><h2>The line jammed!</h2><p>${msg} Score: <b>${g.score}</b></p>`
+        + `<div class="row"><button class="btn primary" type="button" data-act="retry">Try again</button><button class="btn" type="button" data-act="calendar">Calendar</button></div>`
+        + `<p class="hint">${IS_TOUCH ? 'Tap to retry.' : 'Press Space to retry.'}</p></div>`;
+    }
+    overlay.innerHTML = html;
+    overlay.hidden = false;
+  }
+
+  overlay.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    const act = b.dataset.act;
+    if (act === 'start' || act === 'resume') begin();
+    else if (act === 'retry') restart();
+    else if (act === 'calendar') showView('calendar');
+  });
+
+  $('#btn-pause').addEventListener('click', (e) => {
+    e.currentTarget.blur();
+    if (!g) return;
+    if (g.state === 'running') pause();
+    else if (g.state === 'paused') begin();
+  });
+  $('#btn-sound').addEventListener('click', (e) => {
+    e.currentTarget.blur();
+    progress.muted = !progress.muted;
+    saveProgress();
+    setPauseLabel();
+  });
+  $('#btn-back').addEventListener('click', () => showView('calendar'));
+
+  function showView(name) {
+    view = name;
+    document.body.classList.toggle('in-game', name === 'game');
+    $('#calendar-view').hidden = name !== 'calendar';
+    $('#game-view').hidden = name !== 'game';
+    if (name === 'calendar') {
+      cancelAnimationFrame(rafId);
+      g = null;
+      saveProgress();
+      renderCalendar();
+    }
+    window.scrollTo({ top: 0 });
+  }
+
+  // ---------- input ----------
+  const KEYS = {
+    ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
+    ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
+  };
+  document.addEventListener('keydown', (e) => {
+    if (!revealEl.hidden) {
+      if (e.key === 'Escape') closeReveal();
+      return;
+    }
+    if (!chlausEl.hidden || !reportEl.hidden) return;
+    if (view !== 'game' || !g) return;
+    const dir = KEYS[e.code];
+    if (dir) {
+      e.preventDefault();
+      queueDir(dir);
+      return;
+    }
+    if (e.code === 'Space' || e.code === 'KeyP' || e.code === 'Enter') {
+      // Let a focused button handle its own activation keys.
+      if (e.code !== 'KeyP' && e.target.closest && e.target.closest('button')) return;
+      e.preventDefault();
+      if (g.state === 'running') pause();
+      else if (g.state === 'paused' || (g.state === 'ready' && e.code !== 'KeyP')) begin();
+      else if (g.state === 'dead') restart();
+    } else if (e.code === 'Escape') {
+      showView('calendar');
+    }
+  });
+
+  const boardWrap = $('#board-wrap');
+  let touchStart = null;
+  boardWrap.addEventListener('touchstart', (e) => {
+    const t = e.changedTouches[0];
+    touchStart = { x: t.clientX, y: t.clientY };
+  }, { passive: true });
+  boardWrap.addEventListener('touchend', (e) => {
+    if (!touchStart || !g) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touchStart.x, dy = t.clientY - touchStart.y;
+    touchStart = null;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) {
+      if (e.target.closest('button')) return;
+      if (g.state === 'paused' || g.state === 'ready') begin();
+      else if (g.state === 'dead') restart();
+      return;
+    }
+    queueDir(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+  });
+  document.querySelectorAll('#dpad button').forEach((b) => {
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); queueDir(b.dataset.dir); });
+  });
+
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+  window.addEventListener('blur', () => pause());
+
+  // ======================================================================
+  // Reveal modal
+  // ======================================================================
+  const revealEl = $('#reveal');
+  const revealBox = $('#reveal-box');
+  let revealDay = 0;
+
+  function openReveal(day, run) {
+    revealDay = day;
+    const t = TREATS[day - 1];
+    const best = progress.best[day] || 0;
+    revealBox.style.setProperty('--door-bg', doorColors(day)[0]);
+    revealBox.classList.remove('open');
+    $('#reveal-art').innerHTML = snackSVG(t.art);
+    $('#reveal-eyebrow').textContent = `Door ${day} · December ${day}`;
+    $('#reveal-title').textContent = t.name;
+    $('#reveal-step').textContent = t.step;
+    $('#reveal-fact').textContent = t.fact;
+    $('#reveal-scores').innerHTML = run
+      ? `<span>This run<b>${run.score}</b></span><span>Best<b>${best}</b></span>`
+      : `<span>Best score<b>${best}</b></span>`;
+    $('#reveal-badge').hidden = !(run && run.firstTime);
+    $('#reveal-report').hidden = day !== 24;
+    if (run && run.firstTime) pendingDoorAnim = day;
+    revealEl.hidden = false;
+    if (run) {
+      setTimeout(() => {
+        const r = revealBox.getBoundingClientRect();
+        fx.confetti(r.left + r.width / 2, r.top + r.height / 2, 110);
+      }, 450);
+    }
+    // Force a layout with closed flaps first, so adding the class plays the opening transition.
+    void revealBox.offsetWidth;
+    revealBox.classList.add('open');
+    $('#reveal-close').focus();
+  }
+  function closeReveal() {
+    revealEl.hidden = true;
+    renderCalendar();
+  }
+  $('#reveal-close').addEventListener('click', closeReveal);
+  $('#reveal-replay').addEventListener('click', () => startLevel(revealDay));
+  revealEl.addEventListener('click', (e) => { if (e.target === revealEl) closeReveal(); });
+
+  // ======================================================================
+  // Page effects: confetti and fireworks on a canvas above everything
+  // ======================================================================
+  const fx = (() => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const c = $('#fx'), x = c.getContext('2d');
+    const COLORS = ['#f3d27e', '#e2b551', '#ff5a5a', '#7dff6a', '#5ad2ff', '#ff8af0', '#fffaf0'];
+    let parts = [], rockets = [], running = false, until = 0, last = 0, w = 0, h = 0;
+    function resize() {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      w = window.innerWidth;
+      h = window.innerHeight;
+      c.width = w * dpr;
+      c.height = h * dpr;
+      x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    function start() {
+      if (running || reduced) return;
+      running = true;
+      last = performance.now();
+      requestAnimationFrame(frame);
+    }
+    function confetti(cx, cy, n = 90) {
+      for (let i = 0; i < n; i++) {
+        const a = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.3, v = 0.3 + Math.random() * 0.55;
+        parts.push({ paper: true, x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 0.0011, life: 2600, max: 2600,
+          rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.02, w: 5 + Math.random() * 5, h: 3 + Math.random() * 4, color: COLORS[i % COLORS.length] });
+      }
+      start();
+    }
+    function explode(cx, cy) {
+      const col = COLORS[Math.floor(Math.random() * COLORS.length)];
+      for (let i = 0; i < 70; i++) {
+        const a = Math.random() * Math.PI * 2, v = 0.06 + Math.random() * 0.26;
+        parts.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 0.00012, life: 1500, max: 1500, color: col, size: 1.6 + Math.random() * 1.6 });
+      }
+    }
+    function fireworks(ms) {
+      until = performance.now() + ms;
+      start();
+    }
+    function frame(t) {
+      const dt = Math.max(0, Math.min(48, t - last));
+      last = t;
+      if (t < until && Math.random() < dt / 240) {
+        rockets.push({ x: w * (0.12 + Math.random() * 0.76), y: h + 10, vy: -(0.6 + Math.random() * 0.3), ty: h * (0.1 + Math.random() * 0.35) });
+      }
+      x.clearRect(0, 0, w, h);
+      x.fillStyle = '#fff3c4';
+      for (const r of rockets) {
+        r.y += r.vy * dt;
+        x.beginPath();
+        x.arc(r.x, r.y, 2.2, 0, Math.PI * 2);
+        x.fill();
+        if (r.y <= r.ty) { r.done = true; explode(r.x, r.y); }
+      }
+      rockets = rockets.filter((r) => !r.done);
+      for (const p of parts) {
+        p.vy += p.g * dt;
+        if (p.paper) { p.vx *= 0.992; p.vy = Math.min(p.vy, 0.2); p.rot += p.vr * dt; }
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        x.globalAlpha = Math.max(0, Math.min(1, (p.life / p.max) * 1.6));
+        x.fillStyle = p.color;
+        if (p.paper) {
+          // Squashing the height with the rotation fakes paper flipping in the air.
+          const k = Math.abs(Math.cos(p.rot * 2));
+          x.save();
+          x.translate(p.x, p.y);
+          x.rotate(p.rot);
+          x.fillRect(-p.w / 2, (-p.h / 2) * k, p.w, p.h * k + 0.5);
+          x.restore();
+        } else {
+          x.beginPath();
+          x.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          x.fill();
+        }
+      }
+      x.globalAlpha = 1;
+      parts = parts.filter((p) => p.life > 0 && p.y < h + 40);
+      if (parts.length || rockets.length || t < until) requestAnimationFrame(frame);
+      else { running = false; x.clearRect(0, 0, w, h); }
+    }
+    return { confetti, fireworks };
+  })();
+
+  // Fairy lights hanging in three sags over the calendar.
+  (function buildGarland() {
+    const el = $('#garland'), n = 22;
+    const y = (t) => 4 + 14 * Math.abs(Math.sin(t * Math.PI * 3));
+    let d = '';
+    for (let k = 0; k <= 120; k++) d += `${k ? 'L' : 'M'}${(k / 120 * 300).toFixed(1)} ${y(k / 120).toFixed(2)}`;
+    el.innerHTML = `<svg viewBox="0 0 300 30" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="#1f4a2e" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`
+      + Array.from({ length: n }, (_, i) => {
+        const t = (i + 0.5) / n;
+        return `<span class="bulb" style="left:${(t * 100).toFixed(2)}%;top:${(y(t) + 1).toFixed(1)}px;--c:${LIGHT_COLORS[i % LIGHT_COLORS.length]};animation-delay:${(-i * 0.37).toFixed(2)}s"></span>`;
+      }).join('');
+  })();
+
+  // ======================================================================
+  // Easter egg, door 6: Samichlaus and his golden book
+  // ======================================================================
+  const CHLAUS_SVG = `<svg viewBox="0 0 120 150" aria-hidden="true">
+    <path d="M101 146 V44 a11 11 0 1 0 -11 -11" stroke="#e2b551" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M12 150 C14 118 34 100 60 100 C86 100 106 118 108 150Z" fill="#b3302c"/>
+    <path d="M54 102 H66 V150 H54Z" fill="#e2b551"/>
+    <path d="M36 50 C34 30 46 14 60 5 C74 14 86 30 84 50Z" fill="#c0302c" stroke="#7f1f1c" stroke-width="1.5"/>
+    <rect x="57" y="10" width="6" height="40" fill="#e2b551"/><rect x="45" y="26" width="30" height="5" fill="#e2b551"/>
+    <rect x="34" y="46" width="52" height="8" rx="2" fill="#e2b551"/>
+    <ellipse cx="60" cy="68" rx="21" ry="18" fill="#f1c7a5"/>
+    <path d="M37 68 C35 96 46 116 60 120 C74 116 85 96 83 68 C77 79 69 83 60 83 C51 83 43 79 37 68Z" fill="#fbf7ef"/>
+    <circle cx="44" cy="96" r="7" fill="#fbf7ef"/><circle cx="76" cy="96" r="7" fill="#fbf7ef"/><circle cx="60" cy="110" r="9" fill="#fbf7ef"/>
+    <path d="M60 79 C54 72 44 74 41 81 C50 81 54 83 60 82 C66 83 70 81 79 81 C76 74 66 72 60 79Z" fill="#ffffff"/>
+    <circle cx="52" cy="65" r="2.3" fill="#2a160d"/><circle cx="68" cy="65" r="2.3" fill="#2a160d"/>
+    <path d="M44 59 q7 -5 13 -1" stroke="#ffffff" stroke-width="4" stroke-linecap="round" fill="none"/>
+    <path class="brow" d="M63 58 q6 -4 13 1" stroke="#ffffff" stroke-width="4" stroke-linecap="round" fill="none"/>
+    <ellipse cx="60" cy="73" rx="4.2" ry="3.3" fill="#e59b86"/>
+    <rect x="34" y="118" width="52" height="28" rx="3" fill="#e2b551" stroke="#b8892e" stroke-width="2" transform="rotate(-6 60 132)"/>
+    <path d="M60 117 V146" stroke="#b8892e" stroke-width="2" transform="rotate(-6 60 132)"/>
+  </svg>`;
+  const chlausEl = $('#chlaus');
+  let chlausStep = 0, chlausRun = null;
+
+  function openChlaus(run, info) {
+    chlausRun = run;
+    chlausStep = 0;
+    $('#chlaus-art').innerHTML = CHLAUS_SVG;
+    const st = progress.stats, c = dayLog.crashes, b = dayLog.bonuses, m = dayLog.missed;
+    // Samichlaus reads out what actually happened on this door, so every visit sounds different.
+    const lines = [
+      `You collected ${info.beans} cocoa beans without a single complaint. Very diligent.`,
+      c === 0 ? 'Not one crash into my machines. Schmutzli is almost disappointed.'
+        : c === 1 ? 'One crash into the machines. Schmutzli wrote it down, with a sigh.'
+          : `${c} crashes into the machines. Schmutzli has already ordered spare parts.`,
+      b > 0 ? `You took ${b} treat${b > 1 ? 's' : ''} from my sack without asking. Yes, I saw that.`
+        : m > 0 ? `You let ${m} treat${m > 1 ? 's' : ''} from my sack go to waste. Mandarinli have feelings too.`
+          : 'You never touched my sack. Very polite. Or very suspicious.',
+      st.selfBites ? `This season you bit your own tail ${st.selfBites} time${st.selfBites > 1 ? 's' : ''}. Chocolate is tasty, but really.`
+        : 'You never bit your own tail. Remarkable self-control.',
+    ];
+    $('#chlaus-lines').innerHTML = lines.map((l, i) => `<li style="animation-delay:${(0.3 + i * 0.7).toFixed(1)}s">${l}</li>`).join('')
+      + `<li class="verdict" style="animation-delay:${(0.3 + lines.length * 0.7).toFixed(1)}s">Verdict: good enough for a Grittibänz. But first, your verse!</li>`;
+    $('#chlaus-verse').hidden = true;
+    $('#chlaus-next').textContent = 'Recite your verse';
+    chlausEl.hidden = false;
+    $('#chlaus-next').focus();
+    sfx.door();
+  }
+  $('#chlaus-next').addEventListener('click', () => {
+    if (chlausStep === 0) {
+      chlausStep = 1;
+      $('#chlaus-verse').hidden = false;
+      $('#chlaus-next').textContent = 'Bravo! Take your Grittibänz';
+      sfx.bonus();
+      return;
+    }
+    chlausEl.hidden = true;
+    openReveal(6, chlausRun);
+  });
+
+  // ======================================================================
+  // Easter egg, door 24: fireworks and the annual report of the line
+  // ======================================================================
+  const reportEl = $('#report');
+  let reportRun = null;
+  $('#report-brand').prepend(document.querySelector('.top .logo').cloneNode(true));
+  $('#report-year').textContent = `Annual report ${new Date().getFullYear()}`;
+
+  function countUp(el) {
+    const target = Number(el.dataset.count), suffix = el.dataset.suffix, t0 = performance.now();
+    const tick = (t) => {
+      const k = Math.min(1, Math.max(0, t - t0) / 1400);
+      el.textContent = Math.round(target * (1 - Math.pow(1 - k, 3))).toLocaleString('en-US') + suffix;
+      if (k < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
+  function openReport(run) {
+    reportRun = run || null;
+    const st = progress.stats, opened = Object.keys(progress.opened).length;
+    const sites = Object.entries(st.sites).sort((a, b) => b[1] - a[1]);
+    const crashNote = st.crashes === 0 ? 'Zero incidents. The safety officer wants your autograph.'
+      : st.crashes <= 5 ? 'A few dents. Maintenance has been informed.'
+        : st.crashes <= 20 ? 'The snake is signed up for a safety training in January.'
+          : 'Maintenance has asked for a raise.';
+    const kpis = [
+      ['Doors opened', opened, '/24', opened === 24 ? 'Full calendar. Not a single treat left behind.' : `${24 - opened} doors are still waiting. No rush.`],
+      ['Cocoa beans', st.beans, '', `At about one gram each, that is ${st.beans} g of cocoa. Our auditors rounded generously.`],
+      ['Line travelled', st.steps, ' m', `One cell is one metre, so that is ${(st.steps / 400).toFixed(1)} laps of a running track.`],
+      ['Safety incidents', st.crashes, '', crashNote],
+      ['Favourite crash site', sites.length ? sites[0][0] : 'None', '', sites.length ? `Visited ${sites[0][1]} time${sites[0][1] > 1 ? 's' : ''}. Extra padding is on order.` : 'Suspiciously careful.'],
+      ['Treats taken', st.bonuses, '', st.bonuses ? 'All officially declared as quality control.' : 'Not a single one. Are you a robot?'],
+      ['Self-bites', st.selfBites, '', st.selfBites ? 'Chocolate is tasty, we get it.' : 'Zero. Impressive restraint.'],
+      ['Employee of the month', 'The snake', '', 'Twelve months in a row. Again.'],
+    ];
+    $('#report-kpis').innerHTML = kpis.map(([label, val, suffix, note], i) => {
+      const num = typeof val === 'number';
+      return `<div class="kpi" style="animation-delay:${(0.2 + i * 0.12).toFixed(2)}s"><span>${label}</span>`
+        + `<b class="${num ? '' : 'text'}"${num ? ` data-count="${val}" data-suffix="${suffix}"` : ''}>${num ? '0' + suffix : val}</b><p>${note}</p></div>`;
+    }).join('');
+    reportEl.querySelectorAll('[data-count]').forEach(countUp);
+    $('#report-next').textContent = reportRun ? 'Open your Christmas box' : 'Close report';
+    reportEl.hidden = false;
+    $('#report-next').focus();
+  }
+  $('#report-next').addEventListener('click', () => {
+    reportEl.hidden = true;
+    if (reportRun) {
+      const run = reportRun;
+      reportRun = null;
+      openReveal(24, run);
+    }
+  });
+  $('#reveal-report').addEventListener('click', () => {
+    revealEl.hidden = true;
+    openReport(null);
+  });
+
+  // ======================================================================
+  // Snow
+  // ======================================================================
+  (function snow() {
+    const c = $('#snow'), x = c.getContext('2d');
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let flakes = [], w = 0, h = 0;
+    function resize() {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      w = window.innerWidth;
+      h = window.innerHeight;
+      c.width = w * dpr;
+      c.height = h * dpr;
+      x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const n = Math.round(Math.min(110, (w * h) / 14000));
+      flakes = Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h, r: 0.8 + Math.random() * 2.2, s: 0.2 + Math.random() * 0.6, d: Math.random() * 6.28 }));
+      if (reduce) frame();
+    }
+    function frame() {
+      x.clearRect(0, 0, w, h);
+      x.fillStyle = 'rgba(246, 234, 216, .5)';
+      for (const f of flakes) {
+        if (!reduce) {
+          f.y += f.s;
+          f.d += 0.01;
+          f.x += Math.sin(f.d) * 0.3;
+          if (f.y > h + 5) { f.y = -5; f.x = Math.random() * w; }
+        }
+        x.beginPath();
+        x.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        x.fill();
+      }
+      if (!reduce) requestAnimationFrame(frame);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    if (!reduce) frame();
+  })();
+
+  // ======================================================================
+  // Init
+  // ======================================================================
+  $('#year-label').textContent = `Advent calendar ${new Date().getFullYear()}`;
+  renderCalendar();
+})();
+</script>
+</body>
+</html>
